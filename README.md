@@ -229,7 +229,7 @@ for details.
 
 ## Changelog
 
-### Unreleased
+### 0.0.4
 
 - **MMR is much faster on large documents.** Overlap queries now use
   per-sentence token bitmasks with multiplicity-aware levels instead of a
@@ -244,6 +244,12 @@ for details.
 - **Documentation consistency:** `SECURITY.md` lists 0.0.3 as the supported
   version, and the `.bestpractices.json` maintenance justification no longer
   claims releases are within two weeks.
+- **CI smoke-tests the built package.** A new `Package smoke` job builds the
+  `.difypkg`, verifies it against the source tree and loads it through the
+  official Dify plugin CLI, invoking `smart_trim` for passthrough, greedy
+  English trimming and MMR Chinese trimming. The job runs on Linux because the
+  CLI's local runtime uses a POSIX virtual environment; the smoke script's
+  validation logic is covered by the unit tests.
 
 ### 0.0.3
 
@@ -293,7 +299,7 @@ uv sync --locked --group dev
 uv run python -m unittest discover -s tests -v
 uv run ruff check main.py provider tools tests scripts
 uv audit --locked
-dify plugin package . -o dist/text_fitter-0.0.3.difypkg
+dify plugin package . -o dist/text_fitter-0.0.4.difypkg
 ```
 
 The output contract -- "the tool never returns more than `max_chars`
@@ -305,11 +311,20 @@ with random input by a fuzz target:
 uv run --group fuzz python -m tests.fuzz_smart_trim -max_total_time=60
 ```
 
+The package itself is smoke-tested through the official Dify plugin CLI:
+
+```bash
+# Linux only: the CLI's local runtime creates .venv/bin/python.
+python scripts/smoke_package.py dist/text_fitter-0.0.4.difypkg
+```
+
 New functionality comes with tests. Behaviour changes are covered by a case
-in `tests/test_smart_trim.py`, and the output contract is covered by the fuzz
-target. `CI` runs the unit tests, the linter, the dependency audit and the
-fuzz target on every pull request, and branch protection requires them to
-pass before a merge.
+in `tests/test_smart_trim.py`, the output contract is covered by the fuzz
+target, and the package smoke script's validation logic is covered by
+`tests/test_smoke_package.py`. `CI` runs the unit tests, the linter, the
+dependency audit, the fuzz target and the package smoke test on every pull
+request; branch protection requires the `test` and `Analyze (python)` checks
+before a merge.
 
 ## Contributing
 
