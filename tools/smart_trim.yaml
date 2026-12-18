@@ -236,6 +236,6 @@ output_schema:
         "passthrough" (text within limit, no processing),
         "greedy" (top-score sentence selection),
         "mmr" (full MMR diversity-aware selection),
-        "mmr_prefilter" (MMR with pre-filtered top-5000 candidate pool),
+        "mmr_prefilter" (MMR with pre-filtered top-2000 candidate pool),
         "boundary_truncation" (fallback — cut at sentence/word boundary),
         "error_truncation" (internal error fallback that enforces max_chars).

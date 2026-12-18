@@ -189,7 +189,10 @@ where λ (`mmr_lambda`) controls the relevance–diversity trade-off:
 - λ = 0.0 → pure diversity (maximum topical variation)
 
 Diversity is measured as token overlap (Jaccard-like) between candidate and
-already-selected sentences, updated incrementally per round. O(k × n) overall.
+already-selected sentences, updated incrementally per round: O(k × n) overlap
+queries overall, each a C-level bitmask intersection over the shared token
+vocabulary (with a set-based fallback when the masks would exceed the memory
+budget).
 
 The `algorithm` output variable records which variant was actually used:
 
@@ -197,8 +200,8 @@ The `algorithm` output variable records which variant was actually used:
 | --------------------- | ---------------------------------- | ------------------------------------------------------ |
 | `passthrough`         | text ≤ max_chars                   | No processing; return original text                    |
 | `greedy`              | method = `"greedy"`                | Pure score-ranked selection                            |
-| `mmr`                 | method = `"mmr"`, ≤ 5000 sentences | Full MMR on all sentences                              |
-| `mmr_prefilter`       | method = `"mmr"`, > 5000 sentences | Pre-filter to top 5000, then MMR, then fill the budget |
+| `mmr`                 | method = `"mmr"`, ≤ 2000 sentences | Full MMR on all sentences                              |
+| `mmr_prefilter`       | method = `"mmr"`, > 2000 sentences | Pre-filter to top 2000, then MMR, then fill the budget |
 | `boundary_truncation` | emergency fallback                 | No sentence fits budget; cut at sentence/word boundary |
 | `error_truncation`    | internal error fallback            | Guarantee the output stays within `max_chars`          |
 
@@ -213,7 +216,7 @@ ellipsis.
 
 | Metric          | Value                                                                            |
 | --------------- | -------------------------------------------------------------------------------- |
-| Worst-case time | O(k × n) for MMR, O(n log n) for Greedy (n = candidates, k = selected sentences) |
+| Worst-case time | O(k × n) overlap queries for MMR (n ≤ 2000 candidates, each query a token-bitmask intersection), O(n log n) for Greedy |
 | Space           | O(n)                                                                             |
 | Dependencies    | None (Python stdlib only)                                                        |
 
@@ -225,6 +228,22 @@ servers, APIs, or third-party services. See
 for details.
 
 ## Changelog
+
+### Unreleased
+
+- **MMR is much faster on large documents.** Overlap queries now use
+  per-sentence token bitmasks with multiplicity-aware levels instead of a
+  Python-level ratio for every candidate and round, and the MMR candidate cap
+  dropped from 5000 to 2000 sentences. With the default 30000-character
+  budget, a 2000-sentence Chinese document drops from roughly 13–28 s to about
+  1–2 s, and a 5000-sentence English document with a near-full budget drops
+  from over 185 s to about 2–3 s.
+- **Non-finite `max_chars` values no longer crash the tool.** `inf` and
+  `-inf` now fall back to the default budget instead of raising
+  `OverflowError` inside the error handler.
+- **Documentation consistency:** `SECURITY.md` lists 0.0.3 as the supported
+  version, and the `.bestpractices.json` maintenance justification no longer
+  claims releases are within two weeks.
 
 ### 0.0.3
 
