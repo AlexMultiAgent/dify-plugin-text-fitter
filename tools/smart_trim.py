@@ -122,7 +122,7 @@ class SmartTrimTool(Tool):
 # MMR compares every remaining candidate with the newly selected sentence
 # each round, so the candidate count bounds the work even when the budget
 # selects almost every sentence.
-_MMR_FULL_LIMIT = 2000
+_MMR_FULL_LIMIT = 5000
 
 # Pre-filter target size: when the document exceeds _MMR_FULL_LIMIT
 # sentences, only the top-scoring _MMR_CANDIDATE_CAP candidates are
@@ -132,7 +132,7 @@ _MMR_FULL_LIMIT = 2000
 # The pre-filter only bounds the MMR loop; it must not bound the output.
 # The sentences it leaves out are added back by _fill_remaining_budget,
 # so a large document still yields as much text as the caller asked for.
-_MMR_CANDIDATE_CAP = 2000
+_MMR_CANDIDATE_CAP = 5000
 
 # Memory budget for the per-sentence token bitmasks used by MMR's overlap
 # tracking. When the vocabulary shared by the candidates is so large that

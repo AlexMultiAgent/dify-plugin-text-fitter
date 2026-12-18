@@ -200,8 +200,8 @@ The `algorithm` output variable records which variant was actually used:
 | --------------------- | ---------------------------------- | ------------------------------------------------------ |
 | `passthrough`         | text ≤ max_chars                   | No processing; return original text                    |
 | `greedy`              | method = `"greedy"`                | Pure score-ranked selection                            |
-| `mmr`                 | method = `"mmr"`, ≤ 2000 sentences | Full MMR on all sentences                              |
-| `mmr_prefilter`       | method = `"mmr"`, > 2000 sentences | Pre-filter to top 2000, then MMR, then fill the budget |
+| `mmr`                 | method = `"mmr"`, ≤ 5000 sentences | Full MMR on all sentences                              |
+| `mmr_prefilter`       | method = `"mmr"`, > 5000 sentences | Pre-filter to top 5000, then MMR, then fill the budget |
 | `boundary_truncation` | emergency fallback                 | No sentence fits budget; cut at sentence/word boundary |
 | `error_truncation`    | internal error fallback            | Guarantee the output stays within `max_chars`          |
 
@@ -216,7 +216,7 @@ ellipsis.
 
 | Metric          | Value                                                                            |
 | --------------- | -------------------------------------------------------------------------------- |
-| Worst-case time | O(k × n) overlap queries for MMR (n ≤ 2000 candidates, each query a token-bitmask intersection), O(n log n) for Greedy |
+| Worst-case time | O(k × n) overlap queries for MMR (n ≤ 5000 candidates, each query a token-bitmask intersection), O(n log n) for Greedy |
 | Space           | O(n)                                                                             |
 | Dependencies    | None (Python stdlib only)                                                        |
 
@@ -233,11 +233,12 @@ for details.
 
 - **MMR is much faster on large documents.** Overlap queries now use
   per-sentence token bitmasks with multiplicity-aware levels instead of a
-  Python-level ratio for every candidate and round, and the MMR candidate cap
-  dropped from 5000 to 2000 sentences. With the default 30000-character
-  budget, a 2000-sentence Chinese document drops from roughly 13–28 s to about
-  1–2 s, and a 5000-sentence English document with a near-full budget drops
-  from over 185 s to about 2–3 s.
+  Python-level ratio for every candidate and round. The 5000-sentence
+  candidate cap is unchanged, so documents of up to 5000 sentences still get
+  full MMR. With the default 30000-character budget, a 2000-sentence Chinese
+  document drops from roughly 13–28 s to about 1–2 s, and a 5000-sentence
+  English document with a near-full budget drops from over 185 s to a few
+  seconds.
 - **Non-finite `max_chars` values no longer crash the tool.** `inf` and
   `-inf` now fall back to the default budget instead of raising
   `OverflowError` inside the error handler.
