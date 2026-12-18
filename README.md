@@ -242,8 +242,8 @@ for details.
 - **Non-finite `max_chars` values no longer crash the tool.** `inf` and
   `-inf` now fall back to the default budget instead of raising
   `OverflowError` inside the error handler.
-- **Documentation consistency:** `SECURITY.md` lists 0.0.3 as the supported
-  version, and the `.bestpractices.json` maintenance justification no longer
+- **Documentation consistency:** `SECURITY.md` tracks the latest supported
+  release, and the `.bestpractices.json` maintenance justification no longer
   claims releases are within two weeks.
 - **CI smoke-tests the built package.** A new `Package smoke` job builds the
   `.difypkg`, verifies it against the source tree and loads it through the
