@@ -7,7 +7,7 @@ file left in the repository root ships as well. This script compares the
 package against a git ref, file by file, and fails on any difference.
 
 Usage:
-    python scripts/verify_package.py dist/text_fitter-0.0.3.difypkg v0.0.3
+    python scripts/verify_package.py dist/text_fitter-0.0.4.difypkg v0.0.4
 """
 
 import fnmatch

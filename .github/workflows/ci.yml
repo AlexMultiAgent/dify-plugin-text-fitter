@@ -59,3 +59,46 @@ jobs:
 
       - name: Run fuzz target
         run: uv run --group fuzz python -m tests.fuzz_smart_trim -max_total_time=60
+
+  package-smoke:
+    # The Dify plugin CLI runs a packaged plugin in a local Python runtime it
+    # creates at .venv/bin/python, which is a POSIX layout. This job builds
+    # the plugin package and invokes smart_trim through the CLI over its stdio
+    # JSON protocol.
+    name: Package smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Keep the CLI version and checksum in step with release.yml; the
+      # checksum is what makes the download verifiable.
+      CLI_VERSION: "0.6.15"
+      CLI_SHA256: "d0a1e3b25bd6c5f6cd749cad2cf04817ea808344e6cc07a2c49bb0108019ab93"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Install the Dify plugin CLI
+        run: |
+          url="https://github.com/langgenius/dify-plugin-daemon/releases/download/${CLI_VERSION}/dify-plugin-linux-amd64"
+          curl --fail --location --silent --show-error --output "$RUNNER_TEMP/dify" "$url"
+          echo "${CLI_SHA256}  $RUNNER_TEMP/dify" | sha256sum --check --strict
+          chmod +x "$RUNNER_TEMP/dify"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Package the plugin
+        run: |
+          mkdir -p dist
+          dify plugin package . -o dist/text_fitter.difypkg
+
+      - name: Verify the package against the source tree
+        run: python scripts/verify_package.py dist/text_fitter.difypkg HEAD
+
+      - name: Smoke-test the package
+        run: python scripts/smoke_package.py dist/text_fitter.difypkg

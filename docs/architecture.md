@@ -1,6 +1,6 @@
 # Text Fitter Architecture
 
-This document describes the implementation shipped with Text Fitter `0.0.3`.
+This document describes the implementation shipped with Text Fitter `0.0.4`.
 The plugin is a stateless Dify tool: it accepts text and a character budget,
 selects source spans from the input, and returns the selected text plus
 metadata.
@@ -192,6 +192,8 @@ Implementation:
 Regression tests:
 
 - [`tests/test_smart_trim.py`](../tests/test_smart_trim.py)
+- [`tests/test_smoke_package.py`](../tests/test_smoke_package.py) -- checks the
+  package smoke script's validator and pinned expectations.
 
 Fuzz target:
 
@@ -199,3 +201,12 @@ Fuzz target:
   that attacks the output contract ("never more than `max_chars`, on every
   path") with random input. Runs in CI on ubuntu-latest; Atheris ships
   Linux-only wheels.
+
+Package checks:
+
+- [`scripts/verify_package.py`](../scripts/verify_package.py) -- compares a
+  built `.difypkg` against the source tree byte for byte.
+- [`scripts/smoke_package.py`](../scripts/smoke_package.py) -- loads a built
+  `.difypkg` through the Dify plugin CLI and invokes `smart_trim`. Runs in the
+  `Package smoke` CI job on ubuntu-latest because the CLI's local runtime
+  needs Linux.
