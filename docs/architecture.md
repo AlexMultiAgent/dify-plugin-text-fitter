@@ -38,9 +38,9 @@ flowchart TD
 
     Score --> Method{"method"}
     Method -- greedy --> Greedy["Greedy selection"]
-    Method -- mmr --> MMRCount{"More than 2000 spans?"}
+    Method -- mmr --> MMRCount{"More than 5000 spans?"}
     MMRCount -- No --> MMR["Full MMR selection"]
-    MMRCount -- Yes --> Prefilter["Keep top 2000 by base score"]
+    MMRCount -- Yes --> Prefilter["Keep top 5000 by base score"]
     Prefilter --> MMR
 
     Greedy --> Selected{"Any span selected?"}
@@ -122,7 +122,7 @@ MMR = lambda * relevance + (1 - lambda) * (1 - max_overlap)
 `max_overlap` is updated incrementally against each newly selected span, so
 the implementation avoids recomputing all pairwise overlaps.
 
-For documents with more than 2000 sentence spans, only the top 2000 by base
+For documents with more than 5000 sentence spans, only the top 5000 by base
 score enter MMR. This bounds work for very large documents and is reported as
 `mmr_prefilter`. The pre-filter bounds the MMR loop, not the result: the
 sentences it leaves out are added back in score order until the budget is
@@ -178,7 +178,7 @@ The `algorithm` value is one of:
 - Selection preserves source order and does not paraphrase.
 - Greedy dominates the normal path at approximately `O(n log n)` after scoring.
 - MMR performs `O(k * n)` overlap queries for `n` candidates and `k` selected
-  spans, with the 2000-candidate cap bounding oversized documents; each query
+  spans, with the 5000-candidate cap bounding oversized documents; each query
   is a C-level bitmask intersection in the common case.
 - Working memory is proportional to the number and token count of spans.
 
