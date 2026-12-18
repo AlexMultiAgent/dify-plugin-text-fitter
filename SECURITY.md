@@ -43,17 +43,17 @@ the Dify platform itself. Those belong in the issue tracker.
   coordinated disclosure is warranted.
 - Credit in the advisory, unless you ask to stay anonymous.
 
-We aim to acknowledge a report within 7 days and to publish a fix or an
-advisory within 90 days. If a fix needs longer, the disclosure date is agreed
-with the reporter instead of being announced on our own. Disclosure happens
-after the fix ships or after the advisory is published, never before.
+We aim to publish a fix or an advisory within 90 days. If a fix needs longer,
+the disclosure date is agreed with the reporter instead of being announced on
+our own. Disclosure happens after the fix ships or after the advisory is
+published, never before.
 
 ## Supported Versions
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 0.0.2   | :white_check_mark: |
-| < 0.0.2 | :x:                |
+| 0.0.3   | :white_check_mark: |
+| < 0.0.3 | :x:                |
 
 Only the latest release of the `0.0.x` series receives fixes. Upgrade to the
 latest release before reporting an issue against an older version.

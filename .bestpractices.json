@@ -31,7 +31,7 @@
   "english_status": "Met",
   "english_justification": "The README is written in English, and bug reports and comments about the code are accepted in English.",
   "maintained_status": "Met",
-  "maintained_justification": "The project is actively maintained; commits and releases are dated within the last two weeks.",
+  "maintained_justification": "The project is actively maintained; commits and releases are dated within the last three months.",
   "repo_public_status": "Met",
   "repo_public_justification": "https://github.com/AlexMultiAgent/dify-plugin-text-fitter",
   "repo_track_status": "Met",

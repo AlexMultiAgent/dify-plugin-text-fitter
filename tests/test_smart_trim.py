@@ -8,7 +8,13 @@ from unittest.mock import patch
 import yaml
 
 from tools import smart_trim
-from tools.smart_trim import SmartTrimTool, _extract_key_sentences, _split_sentences
+from tools.smart_trim import (
+    SmartTrimTool,
+    _extract_key_sentences,
+    _mmr_select,
+    _normalise_max_chars,
+    _split_sentences,
+)
 
 
 class FakeSmartTrimTool(SmartTrimTool):
@@ -253,6 +259,66 @@ class SmartTrimFailureTests(unittest.TestCase):
         self.assertEqual(len(json_messages), 1)
         self.assertNotIn("error", json_messages[0][1])
         self.assertIn("RuntimeError: simulated failure", stderr.getvalue())
+
+
+class MaxCharsNormalisationTests(unittest.TestCase):
+    """Non-finite numeric limits must fall back to the default budget."""
+
+    def test_infinite_limits_fall_back_to_default(self):
+        for value in (float("inf"), float("-inf")):
+            with self.subTest(value=value):
+                self.assertEqual(_normalise_max_chars(value), 30000)
+
+    def test_tool_invocation_with_infinite_limit_emits_safe_output(self):
+        tool = FakeSmartTrimTool.__new__(FakeSmartTrimTool)
+        text = "First sentence. Second sentence."
+
+        messages = list(tool._invoke({"text": text, "max_chars": float("inf")}))
+
+        self.assertEqual(len(messages), 7)
+        self.assertEqual(messages[0], ("text", text))
+        variables = {
+            message[1]: message[2] for message in messages if message[0] == "var"
+        }
+        self.assertEqual(variables["algorithm"], "passthrough")
+        self.assertFalse(variables["was_trimmed"])
+
+    def test_infinite_limit_enforces_default_budget_for_larger_text(self):
+        tool = FakeSmartTrimTool.__new__(FakeSmartTrimTool)
+        text = "A" * 30001
+
+        messages = list(tool._invoke({"text": text, "max_chars": float("inf")}))
+
+        self.assertEqual(len(messages), 7)
+        self.assertLessEqual(len(messages[0][1]), 30000)
+
+
+class MmrOverlapTests(unittest.TestCase):
+    """Overlap tracking must keep the multiplicity-aware token semantics."""
+
+    def test_repeated_tokens_still_count_toward_overlap(self):
+        # Sentence 1 overlaps the first sentence at 2/4 = 0.5 and sentence 2
+        # at 1/4 = 0.25, so sentence 2 is picked second. A set-only overlap
+        # would score sentence 1 higher and pick it second.
+        sentences = ["a", "a a b c", "a b c d"]
+        tokens = [["a"], ["a", "a", "b", "c"], ["a", "b", "c", "d"]]
+        scores = [1.0, 0.5, 0.4]
+
+        selected = _mmr_select(sentences, scores, tokens, 100, 0.5)
+
+        self.assertEqual(selected, [0, 2, 1])
+
+    def test_bitmask_and_set_fallback_agree(self):
+        sentences = ["a a b", "a b c", "c c d", "d e"]
+        tokens = [["a", "a", "b"], ["a", "b", "c"], ["c", "c", "d"], ["d", "e"]]
+        scores = [0.9, 0.4, 0.6, 0.2]
+
+        for max_chars in (5, 10, 20):
+            with self.subTest(max_chars=max_chars):
+                masked = _mmr_select(sentences, scores, tokens, max_chars, 0.4)
+                with patch.object(smart_trim, "_MMR_MASK_MEMORY_BUDGET", 0):
+                    fallback = _mmr_select(sentences, scores, tokens, max_chars, 0.4)
+                self.assertEqual(masked, fallback)
 
 
 class TraditionalChineseTests(unittest.TestCase):
