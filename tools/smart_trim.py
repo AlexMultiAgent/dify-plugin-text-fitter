@@ -11,7 +11,7 @@ from dify_plugin.entities.tool import ToolInvokeMessage
 def _normalise_max_chars(value: Any, default: int = 30000) -> int:
     try:
         max_chars = int(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return default
     return max_chars if max_chars > 0 else default
 
@@ -119,10 +119,10 @@ class SmartTrimTool(Tool):
 
 # Maximum number of sentences to run MMR on directly. For larger documents,
 # candidates are pre-filtered to this cap by score before MMR selection.
-# With incremental overlap tracking, MMR is O(k×n) per selection round.
-# Full MMR is safe up to this threshold; beyond it, candidates are
-# pre-filtered to _MMR_CANDIDATE_CAP by score before running MMR.
-_MMR_FULL_LIMIT = 5000
+# MMR compares every remaining candidate with the newly selected sentence
+# each round, so the candidate count bounds the work even when the budget
+# selects almost every sentence.
+_MMR_FULL_LIMIT = 2000
 
 # Pre-filter target size: when the document exceeds _MMR_FULL_LIMIT
 # sentences, only the top-scoring _MMR_CANDIDATE_CAP candidates are
@@ -132,7 +132,12 @@ _MMR_FULL_LIMIT = 5000
 # The pre-filter only bounds the MMR loop; it must not bound the output.
 # The sentences it leaves out are added back by _fill_remaining_budget,
 # so a large document still yields as much text as the caller asked for.
-_MMR_CANDIDATE_CAP = 5000
+_MMR_CANDIDATE_CAP = 2000
+
+# Memory budget for the per-sentence token bitmasks used by MMR's overlap
+# tracking. When the vocabulary shared by the candidates is so large that
+# the masks would exceed it, _mmr_select falls back to set intersections.
+_MMR_MASK_MEMORY_BUDGET = 32 * 1024 * 1024
 
 # Common English abbreviations that should NOT be treated as sentence boundaries.
 # A tuple, not a set: the list is joined into a regular expression, and a set
@@ -324,6 +329,73 @@ def _greedy_select(
     return selected_indices
 
 
+def _build_overlap_index(
+    sentence_tokens: list[list[str]],
+) -> tuple[bool, list[int], list[tuple[int, ...]], list[set[str]], list[int]]:
+    """Precompute the data MMR needs to measure token overlap.
+
+    Overlap is the fraction of a candidate's tokens that appear in the newly
+    selected sentence, counting repeated tokens once per occurrence. When the
+    vocabulary shared by at least two candidates is small enough, each
+    sentence gets a Python-int bitmask (one bit per shared token), so an
+    overlap query is a handful of C-level bit operations. Otherwise the
+    function falls back to set intersections.
+
+    Returns (use_masks, masks, levels, token_sets, token_counts). The masks
+    and levels are populated when use_masks is True, token_sets otherwise.
+    """
+    token_counts = [len(tokens) for tokens in sentence_tokens]
+    document_frequency: Counter = Counter()
+    for tokens in sentence_tokens:
+        document_frequency.update(set(tokens))
+
+    # A token that appears in only one candidate can never overlap with
+    # another candidate, so it needs no bit in the masks.
+    shared_tokens = [t for t, count in document_frequency.items() if count >= 2]
+    mask_bytes = (len(shared_tokens) + 7) // 8
+    if (
+        shared_tokens
+        and len(sentence_tokens) * mask_bytes * 2 > _MMR_MASK_MEMORY_BUDGET
+    ):
+        token_sets = [set(tokens) for tokens in sentence_tokens]
+        return False, [], [], token_sets, token_counts
+
+    if not shared_tokens:
+        # Every token is unique to its sentence, so all overlaps are zero.
+        empty_levels: list[tuple[int, ...]] = [() for _ in sentence_tokens]
+        return True, [0] * len(sentence_tokens), empty_levels, [], token_counts
+
+    bit_index = {token: index for index, token in enumerate(shared_tokens)}
+    masks: list[int] = []
+    levels: list[tuple[int, ...]] = []
+    for tokens in sentence_tokens:
+        counts = Counter(t for t in tokens if t in bit_index)
+        if not counts:
+            masks.append(0)
+            levels.append(())
+            continue
+        full_mask = 0
+        for token in counts:
+            full_mask |= 1 << bit_index[token]
+        masks.append(full_mask)
+        max_count = max(counts.values())
+        if max_count == 1:
+            levels.append((full_mask,))
+            continue
+        # A token repeated k times contributes k to the overlap count.
+        # Bitmask r holds tokens repeated at least r times, so the weighted
+        # count is the sum of the intersections with those masks.
+        level_masks: list[int] = []
+        for level in range(1, max_count + 1):
+            level_mask = 0
+            for token, count in counts.items():
+                if count >= level:
+                    level_mask |= 1 << bit_index[token]
+            level_masks.append(level_mask)
+        levels.append(tuple(level_masks))
+    return True, masks, levels, [], token_counts
+
+
 def _mmr_select(
     sentences: list[str],
     scores: list[float],
@@ -335,16 +407,20 @@ def _mmr_select(
 
     Balances relevance (high score) with diversity (low overlap with
     already-selected sentences). Tracks per-candidate max_overlap incrementally
-    so each selection round is O(n) instead of O(n*k), yielding O(n*k) overall.
+    so each selection round visits every remaining candidate once. Overlap
+    queries use precomputed token bitmasks (or set intersections when the
+    shared vocabulary is too large for the mask budget), yielding O(n) work
+    per selected sentence.
     """
     n = len(sentences)
-    sent_token_sets: list[set[str]] = [set(t) for t in sentence_tokens]
+    use_masks, masks, overlap_levels, token_sets, token_counts = _build_overlap_index(
+        sentence_tokens
+    )
     inv_lambda = 1.0 - lambda_mmr
 
     selected_indices: list[int] = []
     total_chars = 0
     remaining: dict[int, float] = {}
-
     max_overlap: list[float] = [0.0] * n
 
     for i, sent in enumerate(sentences):
@@ -362,16 +438,39 @@ def _mmr_select(
 
         selected_indices.append(best_idx)
         total_chars += sent_len
-        newly_selected = sent_token_sets[best_idx]
         del remaining[best_idx]
 
-        # Update diversity penalty incrementally — only compare with the
-        # newly-selected sentence instead of all previously-selected ones
-        for idx in list(remaining):
-            overlap = _token_overlap_ratio(sentence_tokens[idx], newly_selected)
-            max_overlap[idx] = max(max_overlap[idx], overlap)
-            diversity = 1.0 - max_overlap[idx]
-            remaining[idx] = lambda_mmr * scores[idx] + inv_lambda * diversity
+        if use_masks:
+            newly_selected_mask = masks[best_idx]
+            if inv_lambda == 0.0 or not newly_selected_mask:
+                continue
+            # Update the diversity penalty incrementally, comparing only with
+            # the newly-selected sentence. The dict size does not change while
+            # values are updated, so direct iteration is safe.
+            for idx in remaining:
+                levels = overlap_levels[idx]
+                if not levels:
+                    continue
+                shared = 0
+                for level_mask in levels:
+                    shared += (level_mask & newly_selected_mask).bit_count()
+                overlap = shared / token_counts[idx]
+                if overlap > max_overlap[idx]:
+                    max_overlap[idx] = overlap
+                    remaining[idx] = lambda_mmr * scores[idx] + inv_lambda * (
+                        1.0 - overlap
+                    )
+        else:
+            newly_selected_set = token_sets[best_idx]
+            if inv_lambda == 0.0 or not newly_selected_set:
+                continue
+            for idx in remaining:
+                overlap = _token_overlap_ratio(sentence_tokens[idx], newly_selected_set)
+                if overlap > max_overlap[idx]:
+                    max_overlap[idx] = overlap
+                    remaining[idx] = lambda_mmr * scores[idx] + inv_lambda * (
+                        1.0 - overlap
+                    )
 
     return selected_indices
 
