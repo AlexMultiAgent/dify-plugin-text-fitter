@@ -79,7 +79,7 @@
   "test_most_status": "Met",
   "test_most_justification": "The unit tests cover sentence splitting, scoring, selection and the output contract, and the fuzz target exercises the trimming core with random input.",
   "test_continuous_integration_status": "Met",
-  "test_continuous_integration_justification": "CI runs the tests, the linter, the dependency audit and the fuzz target on every push and pull request: https://github.com/AlexMultiAgent/dify-plugin-text-fitter/actions/workflows/ci.yml",
+  "test_continuous_integration_justification": "CI runs the tests, the linter, the dependency audit, the fuzz target and the package smoke test on every push and pull request: https://github.com/AlexMultiAgent/dify-plugin-text-fitter/actions/workflows/ci.yml",
   "test_policy_status": "Met",
   "test_policy_justification": "The README states that new functionality comes with tests: https://github.com/AlexMultiAgent/dify-plugin-text-fitter#development",
   "tests_are_added_status": "Met",

@@ -8,13 +8,14 @@ Dify tool plugin that trims text to fit an LLM context window. One tool
 | Command | Purpose |
 |---|---|
 | `uv sync --locked --group dev` | Install locked deps (CI uses `--locked --group dev`) |
-| `uv run python -m unittest discover -s tests -v` | 40 unit tests |
+| `uv run python -m unittest discover -s tests -v` | 50 unit tests |
 | `uv run ruff check main.py provider tools tests scripts` | Lint |
 | `uv run ruff format --check main.py provider tools tests scripts` | Format check (CI gate) |
 | `uv audit --locked` | Dependency audit |
 | `uv run --group fuzz python -m tests.fuzz_smart_trim -max_total_time=60` | Fuzz the output contract (Linux only) |
 | `dify plugin package . -o dist/text_fitter-<version>.difypkg` | Build marketplace package |
 | `python scripts/verify_package.py dist/<pkg>.difypkg HEAD` | Check a built package against the source tree |
+| `python scripts/smoke_package.py dist/<pkg>.difypkg` | Load a built package through the Dify plugin CLI (Linux only) |
 | `gh workflow run scorecard.yml --ref main` | Re-run Scorecard (the score and the alerts only refresh on a run) |
 
 No ruff config exists — ruff runs on defaults (88 columns).
@@ -40,7 +41,9 @@ tools/smart_trim.py        # the entire implementation
 tests/test_smart_trim.py   # regression tests
 tests/test_bestpractices_json.py  # keeps the badge self-attestation honest
 tests/fuzz_smart_trim.py   # atheris fuzz target for the output contract
+tests/test_smoke_package.py  # validates the package smoke script and cases
 scripts/verify_package.py  # compares a built .difypkg with the source tree
+scripts/smoke_package.py   # loads a built .difypkg through the Dify plugin CLI
 .bestpractices.json        # OpenSSF Best Practices self-attestation
 docs/architecture.md       # component map + algorithm flow (Mermaid)
 ```
@@ -52,9 +55,10 @@ message).
 
 ## Workflows
 
-- `ci.yml` — unit tests, Ruff, dependency audit, fuzz job. The `test` job is
-  the status check branch protection requires; the `Fuzz` job runs in the same
-  workflow but is not a required check.
+- `ci.yml` — unit tests, Ruff, dependency audit, fuzz job, package smoke job.
+  The `test` job is the status check branch protection requires; the `Fuzz`
+  and `Package smoke` jobs run in the same workflow but are not required
+  checks.
 - `codeql.yml` — CodeQL on push, pull request and a weekly cron.
 - `codeql-backfill.yml` — manual; analyses a commit that predates CodeQL.
 - `scorecard.yml` — OpenSSF Scorecard; publishes the score and the alerts.
@@ -173,6 +177,13 @@ provides it; CI downloads it and pins it by version and checksum.
 **The fuzz target needs Linux.** Atheris ships no Windows wheel, so exercise
 `tests/fuzz_smart_trim.py` locally with a stub `atheris` module on `sys.path`;
 the target only uses `atheris.Setup` and `atheris.Fuzz`.
+
+**The package smoke test needs Linux.** `dify plugin run` creates the plugin's
+local Python runtime at `.venv/bin/python`, which is a POSIX layout, so
+`scripts/smoke_package.py` runs in the `Package smoke` job on ubuntu-latest.
+On Windows its validator is still covered by `tests/test_smoke_package.py`.
+The job pins the same Dify plugin CLI version and checksum as `release.yml`;
+keep the two in step.
 
 **Adding a directory means touching three places.** A new top-level directory
 has to appear in `.difyignore` (so it does not ship), in the ruff commands
