@@ -75,9 +75,9 @@ message).
 ## Workflows
 
 - `ci.yml` — unit tests with the coverage gate, Ruff, dependency audit, fuzz
-  job, package smoke job. The `test` job is the status check branch protection
-  requires; the `Fuzz` and `Package smoke` jobs run in the same workflow but are
-  not required checks.
+  job, package smoke job. Also dispatchable by hand (`workflow_dispatch`). The
+  `test` job is the status check branch protection requires; the `Fuzz` and
+  `Package smoke` jobs run in the same workflow but are not required checks.
 - `codeql.yml` — CodeQL on push, pull request and a weekly cron.
 - `codeql-backfill.yml` — manual; analyses a commit that predates CodeQL.
 - `scorecard.yml` — OpenSSF Scorecard; publishes the score and the alerts.
