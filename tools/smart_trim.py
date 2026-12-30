@@ -73,7 +73,8 @@ class SmartTrimTool(Tool):
     def _do_invoke(
         self, tool_parameters: dict[str, Any]
     ) -> Generator[ToolInvokeMessage, None, None]:
-        text = tool_parameters.get("text") or ""
+        raw_text = tool_parameters.get("text")
+        text = raw_text if isinstance(raw_text, str) else ""
         max_chars = _normalise_max_chars(tool_parameters.get("max_chars"))
 
         method = tool_parameters.get("method", "mmr")
@@ -83,7 +84,9 @@ class SmartTrimTool(Tool):
             diversity = float(tool_parameters.get("mmr_lambda", 0.7))
         except (TypeError, ValueError):
             diversity = 0.7
-        if diversity < 0.0:
+        if not math.isfinite(diversity):
+            diversity = 0.7
+        elif diversity < 0.0:
             diversity = 0.0
         elif diversity > 1.0:
             diversity = 1.0
@@ -625,7 +628,7 @@ def _score_sentences(
     sentence_tokens = [_tokenize(s) for s in sentences]
     df_counter = _build_df_counter(sentence_tokens)
     scores = []
-    for i, (sent, tokens) in enumerate(zip(sentences, sentence_tokens)):
+    for i, (sent, tokens) in enumerate(zip(sentences, sentence_tokens, strict=True)):
         position_score = _position_score(i, total_count)
         keyword_score = _keyword_density_score(tokens, df_counter, total_count)
         length_score = _length_score(sent)

@@ -1,5 +1,44 @@
 # Security Policy
 
+## Security Guarantees and Non-Goals
+
+Text Fitter runs inside the Dify plugin sandbox as a stateless, local Python
+tool. Users can and cannot expect the following in terms of security:
+
+**Guarantees the plugin is designed and tested to keep:**
+
+- **Bounded output:** the returned `text` never exceeds the normalized
+  `max_chars` (default `30000`, any non-positive or non-finite value falls back
+  to the default) on every code path, including internal-error fallback.
+- **No network or credential access:** the plugin makes no network calls,
+  uses no credentials or API keys, and reads no environment secrets.
+- **No filesystem or process side effects:** the runtime uses only string and
+  math operations from the Python standard library — no file reads or writes,
+  no subprocesses, no dynamic code evaluation.
+- **Verbatim selection on normal paths:** selected sentences are returned as
+  exact substrings of the caller's text in original order. The only characters
+  the plugin ever adds are the documented `...` or `……` ellipsis markers on
+  the emergency boundary hard cut.
+- **No traceback leakage:** exceptions are logged to stderr by the runtime and
+  returned only as a safe truncated result with `algorithm=error_truncation`;
+  tracebacks never appear in the output text, variables or JSON message.
+
+**What users cannot expect (non-goals):**
+
+- **Not a content-safety or prompt-injection filter:** retained sentences are
+  passed through unchanged. Any sensitive text or prompt-injection instruction
+  inside a retained sentence remains in the output. Downstream LLM prompts must
+  treat the tool output as untrusted text.
+- **Not a token counter:** `max_chars` counts Python characters, not model
+  tokens. The plugin cannot guarantee that a given character budget fits every
+  model's tokenizer.
+- **Not a defense against a compromised host:** the plugin relies on Dify's
+  plugin daemon and sandbox for process isolation, CPU/memory limits and host
+  security. A compromise of Dify itself is outside this plugin's guarantees.
+
+The detailed threat model, trust boundaries and weakness countermeasures are
+written up in the [Security Assurance Case](docs/assurance-case.md).
+
 ## Reporting a Vulnerability
 
 Please report vulnerabilities privately through GitHub's private vulnerability

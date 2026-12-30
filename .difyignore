@@ -7,6 +7,8 @@
 CLAUDE.md
 CLAUDE.local.md
 SECURITY.md
+CODE_OF_CONDUCT.md
+GOVERNANCE.md
 .env.example
 __pycache__/
 .venv/
@@ -14,6 +16,9 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
+htmlcov/
+tmp/
+.coverage
 *.pyc
 *.pyo
 _test_*.py

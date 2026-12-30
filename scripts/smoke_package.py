@@ -12,6 +12,7 @@ Usage:
 """
 
 import argparse
+import contextlib
 import json
 import math
 import os
@@ -295,7 +296,8 @@ class _PluginRun:
         if os.name == "posix":
             popen_kwargs["start_new_session"] = True
         try:
-            self._proc = subprocess.Popen(
+            # Popen argv is a fixed flag list led by the verified CLI path.
+            self._proc = subprocess.Popen(  # noqa: S603
                 [cli, "plugin", "run", str(package), "-m", "stdio", "-r", "json"],
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
@@ -314,8 +316,8 @@ class _PluginRun:
         self._closed_streams = 0
         stdout = self._proc.stdout
         stderr = self._proc.stderr
-        assert stdout is not None
-        assert stderr is not None
+        if stdout is None or stderr is None:
+            raise self._error("the plugin CLI process has no stdio pipes")
         threading.Thread(
             target=self._pump, args=(stdout, "stdout"), daemon=True
         ).start()
@@ -373,7 +375,7 @@ class _PluginRun:
                         raise self._error(
                             "the plugin CLI exited with code "
                             f"{self._proc.returncode} before responding"
-                        )
+                        ) from None
                 continue
             if line is None:
                 self._closed_streams += 1
@@ -451,10 +453,8 @@ class _PluginRun:
     def _stop(self, *, force: bool = False) -> None:
         if os.name == "posix":
             signum = signal.SIGKILL if force else signal.SIGTERM
-            try:
+            with contextlib.suppress(ProcessLookupError):
                 os.killpg(self._proc.pid, signum)
-            except ProcessLookupError:
-                pass
             return
         if force:
             self._proc.kill()
@@ -464,10 +464,8 @@ class _PluginRun:
     def close(self) -> None:
         proc = self._proc
         if proc.stdin is not None:
-            try:
+            with contextlib.suppress(OSError):
                 proc.stdin.close()
-            except OSError:
-                pass
         if proc.poll() is not None:
             return
         self._stop()
@@ -475,10 +473,8 @@ class _PluginRun:
             proc.wait(timeout=10)
         except subprocess.TimeoutExpired:
             self._stop(force=True)
-            try:
+            with contextlib.suppress(subprocess.TimeoutExpired):
                 proc.wait(timeout=10)
-            except subprocess.TimeoutExpired:
-                pass
 
 
 def run_smoke(
