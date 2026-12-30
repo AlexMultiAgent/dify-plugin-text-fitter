@@ -12,6 +12,7 @@ dependencies = [
 dev = [
     "ruff>=0.17.0,<1.0.0",
     "pip-audit>=2.10.0,<3.0.0",
+    "coverage>=7.6.0,<8.0.0",
 ]
 # Fuzzing harness only. Atheris ships Linux-only wheels (it bundles
 # libFuzzer), so it lives in its own group: `uv sync --group dev` must keep
@@ -19,3 +20,28 @@ dev = [
 fuzz = [
     "atheris>=3.1.0,<4.0.0",
 ]
+
+[tool.ruff.lint]
+# Expanded warning set: pycodestyle errors and warnings (E, W), Pyflakes (F),
+# isort (I), pyupgrade (UP), bugbear (B), comprehensions (C4), simplify (SIM),
+# Ruff-specific (RUF), blind except (BLE) and Bandit security rules (S).
+select = ["E", "W", "F", "I", "UP", "B", "C4", "SIM", "RUF", "BLE", "S"]
+# CJK punctuation and non-ASCII literals (。！？「」 etc.) are intentional data in
+# a multilingual sentence splitter, not ambiguous-identifier attacks.
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.per-file-ignores]
+# Assertions are the oracle in tests and in the Atheris fuzz target; keeping
+# them enabled is what dynamic-analysis assertion checking relies on.
+"tests/**" = ["S101"]
+
+[tool.coverage.run]
+# Measure the shipped plugin runtime rather than test harness internals.
+source = ["tools", "provider"]
+# dify_plugin monkey-patches gevent on import; coverage importing threading
+# first without gevent concurrency trips gevent's hub-local assertion.
+concurrency = ["gevent", "thread"]
+
+[tool.coverage.report]
+show_missing = true
+fail_under = 80

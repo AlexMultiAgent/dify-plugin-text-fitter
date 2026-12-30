@@ -12,12 +12,14 @@ Usage:
 
 import fnmatch
 import hashlib
+import shutil
 import subprocess
 import sys
 import zipfile
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+GIT = shutil.which("git") or "git"
 
 
 def difyignore_patterns() -> list[str]:
@@ -45,8 +47,9 @@ def is_excluded(path: str, patterns: list[str]) -> bool:
 
 
 def git(*args: str) -> bytes:
-    return subprocess.run(
-        ["git", *args], capture_output=True, check=True, cwd=REPO_ROOT
+    # Callers pass fixed git subcommands (ls-tree, show) with shell disabled.
+    return subprocess.run(  # noqa: S603
+        [GIT, *args], capture_output=True, check=True, cwd=REPO_ROOT
     ).stdout
 
 
