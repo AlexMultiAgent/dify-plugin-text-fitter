@@ -84,7 +84,7 @@ Using the GitHub CLI (`gh`), verify the downloaded package's signature and that
 it was built from this repository:
 
 ```bash
-gh attestation verify text_fitter-0.0.4.difypkg \
+gh attestation verify text_fitter-0.0.5.difypkg \
   --repo AlexMultiAgent/dify-plugin-text-fitter
 ```
 
@@ -97,7 +97,7 @@ public keys independently of the release asset download and verify offline:
 
 ```bash
 # 1. Download the attestation bundle published alongside the release asset
-gh attestation download text_fitter-0.0.4.difypkg \
+gh attestation download text_fitter-0.0.5.difypkg \
   --repo AlexMultiAgent/dify-plugin-text-fitter
 
 # 2. Obtain Sigstore's public trusted root (Fulcio CA + Rekor public keys)
@@ -106,7 +106,7 @@ gh attestation trusted-root > trusted_root.jsonl
 # gh attestation trusted-root --tuf-url https://tuf-repo-cdn.sigstore.dev > trusted_root.jsonl
 
 # 3. Verify the signature, digest and signer repository offline
-gh attestation verify text_fitter-0.0.4.difypkg \
+gh attestation verify text_fitter-0.0.5.difypkg \
   --repo AlexMultiAgent/dify-plugin-text-fitter \
   --bundle sha256-*.jsonl \
   --custom-trusted-root trusted_root.jsonl
@@ -118,7 +118,7 @@ Sigstore's public keys are at <https://docs.sigstore.dev/> and
 <https://www.sigstore.dev/>; Sigstore's TUF root metadata is published at
 <https://tuf-repo-cdn.sigstore.dev/1.root.json>. You can also cross-check the
 SHA-256 of the package against the `sha256:...` digest published in the release
-notes (`sha256sum text_fitter-0.0.4.difypkg`).
+notes (`sha256sum text_fitter-0.0.5.difypkg`).
 
 ## Usage
 
@@ -310,7 +310,7 @@ and the security argument is in the
 
 ## Changelog
 
-### Unreleased
+### 0.0.5
 
 - **Input validation hardening:** non-finite `mmr_lambda` values (`NaN`,
   `inf`, `-inf`) now fall back to the default `0.7` instead of propagating
@@ -320,6 +320,9 @@ and the security argument is in the
   rule set including security (`S`) and bugbear (`B`) rules configured in
   `pyproject.toml`, and CI enforces at least 80% statement coverage on
   `tools/` and `provider/` via `coverage` (currently 96%).
+- **Refreshed plugin icon:** the icon now frames the text lines with a window
+  boundary bracket and carries an accessible `<title>`; the previous icon is
+  archived at `docs/assets/icon-0.0.4.svg`.
 - **Governance, conduct, roadmap and assurance documentation:** added
   `GOVERNANCE.md`, `CODE_OF_CONDUCT.md`, `docs/roadmap.md` and
   `docs/assurance-case.md`, plus explicit security guarantees and release
@@ -400,7 +403,7 @@ uv run coverage report
 uv run ruff check main.py provider tools tests scripts
 uv run ruff format --check main.py provider tools tests scripts
 uv audit --locked
-dify plugin package . -o dist/text_fitter-0.0.4.difypkg
+dify plugin package . -o dist/text_fitter-0.0.5.difypkg
 ```
 
 The output contract -- "the tool never returns more than `max_chars`
@@ -416,7 +419,7 @@ The package itself is smoke-tested through the official Dify plugin CLI:
 
 ```bash
 # Linux only: the CLI's local runtime creates .venv/bin/python.
-python scripts/smoke_package.py dist/text_fitter-0.0.4.difypkg
+python scripts/smoke_package.py dist/text_fitter-0.0.5.difypkg
 ```
 
 New functionality comes with tests. Formal test policy: **tests MUST be added

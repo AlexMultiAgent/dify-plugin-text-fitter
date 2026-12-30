@@ -91,8 +91,8 @@ published, never before.
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 0.0.4   | :white_check_mark: |
-| < 0.0.4 | :x:                |
+| 0.0.5   | :white_check_mark: |
+| < 0.0.5 | :x:                |
 
 Only the latest release of the `0.0.x` series receives fixes. Upgrade to the
 latest release before reporting an issue against an older version.

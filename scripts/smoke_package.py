@@ -8,7 +8,7 @@ virtual environment as ``.venv/bin/python``), so the script runs in the
 ``package-smoke`` CI job on ubuntu-latest rather than on Windows.
 
 Usage:
-    python scripts/smoke_package.py dist/text_fitter-0.0.4.difypkg
+    python scripts/smoke_package.py dist/text_fitter-0.0.5.difypkg
 """
 
 import argparse
