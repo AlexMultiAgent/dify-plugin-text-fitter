@@ -1,13 +1,14 @@
 # Text Fitter
 
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/AlexMultiAgent/dify-plugin-text-fitter/badge)](https://api.scorecard.dev/projects/github.com/AlexMultiAgent/dify-plugin-text-fitter)
-[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17040/badge)](https://www.bestpractices.dev/projects/17040)
+[![OpenSSF Best Practices (Silver)](https://www.bestpractices.dev/assets/silver-dc25bb1d19e9e43fa2710eeaeb188ca9ccc78aae8c263a7fbe99f25f7b064f0f.svg)](https://www.bestpractices.dev/projects/17040)
 
 A Dify tool plugin that ensures text fits within LLM context window limits
 via intelligent extractive summarization. Supports Chinese (Simplified &
 Traditional), Japanese, and English text.
 
 > **Source**: [github.com/AlexMultiAgent/dify-plugin-text-fitter](https://github.com/AlexMultiAgent/dify-plugin-text-fitter)
+>
+> **Achievements**: [OpenSSF Best Practices project 17040](https://www.bestpractices.dev/projects/17040)
 
 ## Requirements
 
@@ -41,6 +42,83 @@ keys, no network calls, and no external NLP dependencies.
 1. Download the `.difypkg` file from the GitHub releases page.
 2. In Dify, go to **Plugins** → **Install Plugin** → **Upload Package**.
 3. Upload the `.difypkg` file.
+
+## Quick start
+
+1. Install the plugin from Dify Marketplace (or by uploading a release
+   `.difypkg`).
+2. In a Dify **Workflow** (or **Chatflow**), add a **Smart Trim** node from the
+   tool palette (it belongs to the **Text Fitter** plugin).
+3. On the Smart Trim node, set:
+   - **Input Text** (`text`): wire a long text variable from upstream, such as
+     the output of a document extractor or a Start node paragraph variable.
+   - **Max Chars** (`max_chars`): set `30000` (the default). Use a smaller value
+     for models with smaller context windows — see
+     [Choosing max_chars](#choosing-max_chars).
+   - **Method** (`method`): leave `mmr` (diverse selection) for general text, or
+     pick `greedy` (fastest) for very large documents.
+   - **MMR Lambda (λ)** (`mmr_lambda`): leave `0.7`.
+4. Connect Smart Trim's **text** output (`text` variable) to the user prompt of
+   your downstream **LLM** node.
+5. Run the workflow once. If the input is shorter than `max_chars`, `algorithm`
+   is `passthrough` and `text` is unchanged. If it is longer, `was_trimmed` is
+   `true`, `algorithm` is `mmr` (or `greedy` / `boundary_truncation` when no
+   full sentence fits), and `processed_char_count` is at most `max_chars`.
+
+To uninstall, go to **Plugins** → **Installed** in Dify, find **Text Fitter**
+and remove it. No configuration data is stored outside Dify.
+
+## Verifying a Release
+
+Every GitHub release `.difypkg` is built from a clean checkout of its tag,
+verified byte-for-byte against the tag's git blobs and cryptographically signed
+via **Sigstore keyless provenance attestation** (`actions/attest-build-provenance`).
+The signing key is ephemeral: it is generated per workflow run from GitHub's
+OIDC token, certified by Sigstore's Fulcio CA, and discarded when the job ends,
+so **no private signing key is ever stored on the release download host or on a
+maintainer's computer**.
+
+### Online verification
+
+Using the GitHub CLI (`gh`), verify the downloaded package's signature and that
+it was built from this repository:
+
+```bash
+gh attestation verify text_fitter-0.0.4.difypkg \
+  --repo AlexMultiAgent/dify-plugin-text-fitter
+```
+
+### Public signing keys and offline verification
+
+`gh attestation` verifies signatures against **Sigstore's public trust root**
+(Fulcio CA certificates and Rekor transparency-log public keys), distributed
+through TUF rather than stored on the release file host. You can obtain those
+public keys independently of the release asset download and verify offline:
+
+```bash
+# 1. Download the attestation bundle published alongside the release asset
+gh attestation download text_fitter-0.0.4.difypkg \
+  --repo AlexMultiAgent/dify-plugin-text-fitter
+
+# 2. Obtain Sigstore's public trusted root (Fulcio CA + Rekor public keys)
+gh attestation trusted-root > trusted_root.jsonl
+# Or obtain it directly from Sigstore's own TUF repository instead of GitHub:
+# gh attestation trusted-root --tuf-url https://tuf-repo-cdn.sigstore.dev > trusted_root.jsonl
+
+# 3. Verify the signature, digest and signer repository offline
+gh attestation verify text_fitter-0.0.4.difypkg \
+  --repo AlexMultiAgent/dify-plugin-text-fitter \
+  --bundle sha256-*.jsonl \
+  --custom-trusted-root trusted_root.jsonl
+```
+
+`sha256-*.jsonl` is the filename written by `gh attestation download` (named
+after the package's SHA-256 digest). Background and key-handling details for
+Sigstore's public keys are at <https://docs.sigstore.dev/> and
+<https://www.sigstore.dev/>; Sigstore's TUF root metadata is published at
+<https://tuf-repo-cdn.sigstore.dev/1.root.json>. You can also cross-check the
+SHA-256 of the package against the `sha256:...` digest published in the release
+notes (`sha256sum text_fitter-0.0.4.difypkg`).
 
 ## Usage
 
@@ -225,9 +303,27 @@ ellipsis.
 This plugin processes all text locally. No data is transmitted to external
 servers, APIs, or third-party services. See
 [PRIVACY.md](https://github.com/AlexMultiAgent/dify-plugin-text-fitter/blob/main/PRIVACY.md)
-for details.
+for details. What security properties users can and cannot expect are stated
+in [SECURITY.md](https://github.com/AlexMultiAgent/dify-plugin-text-fitter/blob/main/SECURITY.md#security-guarantees-and-non-goals),
+and the security argument is in the
+[Security Assurance Case](https://github.com/AlexMultiAgent/dify-plugin-text-fitter/blob/main/docs/assurance-case.md).
 
 ## Changelog
+
+### Unreleased
+
+- **Input validation hardening:** non-finite `mmr_lambda` values (`NaN`,
+  `inf`, `-inf`) now fall back to the default `0.7` instead of propagating
+  `NaN` into MMR scores, and non-string `text` inputs are treated as empty text
+  on the normal code path rather than raising inside `len()`.
+- **Strict lint and coverage gates:** Ruff now runs with an explicit expanded
+  rule set including security (`S`) and bugbear (`B`) rules configured in
+  `pyproject.toml`, and CI enforces at least 80% statement coverage on
+  `tools/` and `provider/` via `coverage` (currently 96%).
+- **Governance, conduct, roadmap and assurance documentation:** added
+  `GOVERNANCE.md`, `CODE_OF_CONDUCT.md`, `docs/roadmap.md` and
+  `docs/assurance-case.md`, plus explicit security guarantees and release
+  verification instructions.
 
 ### 0.0.4
 
@@ -298,7 +394,11 @@ for details.
 ```bash
 uv sync --locked --group dev
 uv run python -m unittest discover -s tests -v
+# CI statement-coverage gate (>= 80% on tools/ and provider/):
+uv run coverage run -m unittest discover -s tests -v
+uv run coverage report
 uv run ruff check main.py provider tools tests scripts
+uv run ruff format --check main.py provider tools tests scripts
 uv audit --locked
 dify plugin package . -o dist/text_fitter-0.0.4.difypkg
 ```
@@ -319,13 +419,15 @@ The package itself is smoke-tested through the official Dify plugin CLI:
 python scripts/smoke_package.py dist/text_fitter-0.0.4.difypkg
 ```
 
-New functionality comes with tests. Behaviour changes are covered by a case
-in `tests/test_smart_trim.py`, the output contract is covered by the fuzz
+New functionality comes with tests. Formal test policy: **tests MUST be added
+to the automated test suite (`tests/`) for every major new functionality**, and
+run-time bug fixes come with regression tests. Behaviour changes are covered by
+a case in `tests/test_smart_trim.py`, the output contract is covered by the fuzz
 target, and the package smoke script's validation logic is covered by
-`tests/test_smoke_package.py`. `CI` runs the unit tests, the linter, the
-dependency audit, the fuzz target and the package smoke test on every pull
-request; branch protection requires the `test` and `Analyze (python)` checks
-before a merge.
+`tests/test_smoke_package.py`. `CI` runs the unit tests with the coverage gate,
+the linter, the dependency audit, the fuzz target and the package smoke test on
+every pull request; branch protection requires the `test` and `Analyze (python)`
+checks before a merge.
 
 ## Contributing
 
@@ -333,6 +435,15 @@ Changes reach `main` through a pull request. `main` is protected: the pull
 request has to pass the `CI` and `CodeQL` workflows (their status checks are
 named `test` and `Analyze (python)`), the branch has to be up to date, and one
 approving review is required before the pull request can be merged.
+
+Contributors must follow the project's coding standards and accept its
+Developer Certificate of Origin (DCO) sign-off process (`git commit -s`):
+
+- Governance, roles, coding standards, inline-exception rules and the DCO text:
+  [GOVERNANCE.md](https://github.com/AlexMultiAgent/dify-plugin-text-fitter/blob/main/GOVERNANCE.md)
+- Community conduct: [CODE_OF_CONDUCT.md](https://github.com/AlexMultiAgent/dify-plugin-text-fitter/blob/main/CODE_OF_CONDUCT.md)
+- Project direction (what we will and will not build):
+  [docs/roadmap.md](https://github.com/AlexMultiAgent/dify-plugin-text-fitter/blob/main/docs/roadmap.md)
 
 The project is maintained by a single maintainer, so the review requirement
 is not enforced against administrators -- otherwise a one-person project

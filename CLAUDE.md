@@ -8,8 +8,9 @@ Dify tool plugin that trims text to fit an LLM context window. One tool
 | Command | Purpose |
 |---|---|
 | `uv sync --locked --group dev` | Install locked deps (CI uses `--locked --group dev`) |
-| `uv run python -m unittest discover -s tests -v` | 50 unit tests |
-| `uv run ruff check main.py provider tools tests scripts` | Lint |
+| `uv run python -m unittest discover -s tests -v` | 60 unit tests |
+| `uv run coverage run -m unittest discover -s tests && uv run coverage report` | Unit tests + 80% statement-coverage gate on `tools/` and `provider/` (used by CI) |
+| `uv run ruff check main.py provider tools tests scripts` | Lint (strict rule set from `pyproject.toml`) |
 | `uv run ruff format --check main.py provider tools tests scripts` | Format check (CI gate) |
 | `uv audit --locked` | Dependency audit |
 | `uv run --group fuzz python -m tests.fuzz_smart_trim -max_total_time=60` | Fuzz the output contract (Linux only) |
@@ -18,12 +19,23 @@ Dify tool plugin that trims text to fit an LLM context window. One tool
 | `python scripts/smoke_package.py dist/<pkg>.difypkg` | Load a built package through the Dify plugin CLI (Linux only) |
 | `gh workflow run scorecard.yml --ref main` | Re-run Scorecard (the score and the alerts only refresh on a run) |
 
-No ruff config exists — ruff runs on defaults (88 columns).
+Ruff runs on defaults for columns (88) and reads its lint selection from
+`pyproject.toml` (`[tool.ruff.lint]`): `E`, `W`, `F`, `I`, `UP`, `B`, `C4`,
+`SIM`, `RUF`, `BLE` and Bandit security rules `S`. `RUF001`–`RUF003` are ignored
+because CJK punctuation is intentional data, and `S101` is ignored only for
+`tests/**` — production code must use explicit checks rather than `assert`.
+Rare `# noqa` comments name the rule code and explain why.
 
-Ruff and pip-audit live in the `dev` dependency group, so `uv run ruff` uses the
-locked version instead of floating on the latest release the way `uvx ruff`
+Ruff, pip-audit and coverage live in the `dev` dependency group, so `uv run ruff`
+uses the locked version instead of floating on the latest release the way `uvx ruff`
 does. Dependabot manages that group; `dify-plugin` is excluded from it because
 the plugin daemon installs it from its own lagging package mirror.
+
+`[tool.coverage.run]` sets `source = ["tools", "provider"]` and
+`concurrency = ["gevent", "thread"]` (needed because `dify_plugin` monkey-patches
+gevent on import and plain coverage tracing trips gevent's hub-local assertion).
+`[tool.coverage.report]` sets `fail_under = 80`; measured coverage is 96%.
+Do not enable branch coverage unless the gevent interaction is re-checked.
 
 Atheris lives in a separate `fuzz` group: it bundles libFuzzer and ships
 Linux-only wheels, so `uv sync --group dev` has to keep installing on Windows
@@ -38,14 +50,20 @@ provider/text_fitter.yaml  # provider identity, lists the tool
 provider/text_fitter.py    # ToolProvider; _validate_credentials is a no-op
 tools/smart_trim.yaml      # tool schema: parameters + output_schema
 tools/smart_trim.py        # the entire implementation
-tests/test_smart_trim.py   # regression tests
+tests/test_smart_trim.py   # regression tests (including input validation)
+tests/test_provider.py     # no-op credential provider coverage
 tests/test_bestpractices_json.py  # keeps the badge self-attestation honest
+tests/test_docs_consistency.py    # keeps version strings and links in sync
 tests/fuzz_smart_trim.py   # atheris fuzz target for the output contract
 tests/test_smoke_package.py  # validates the package smoke script and cases
 scripts/verify_package.py  # compares a built .difypkg with the source tree
 scripts/smoke_package.py   # loads a built .difypkg through the Dify plugin CLI
 .bestpractices.json        # OpenSSF Best Practices self-attestation
+GOVERNANCE.md              # governance, roles, DCO, coding standards, continuity
+CODE_OF_CONDUCT.md         # Contributor Covenant 2.1
 docs/architecture.md       # component map + algorithm flow (Mermaid)
+docs/roadmap.md            # 12-month intentions and non-goals
+docs/assurance-case.md     # threat model, trust boundaries, weakness mapping
 ```
 
 Invocation: `_invoke` → `_do_invoke` (normalizes `max_chars`/`method`/`mmr_lambda`)
@@ -55,10 +73,10 @@ message).
 
 ## Workflows
 
-- `ci.yml` — unit tests, Ruff, dependency audit, fuzz job, package smoke job.
-  The `test` job is the status check branch protection requires; the `Fuzz`
-  and `Package smoke` jobs run in the same workflow but are not required
-  checks.
+- `ci.yml` — unit tests with the coverage gate, Ruff, dependency audit, fuzz
+  job, package smoke job. The `test` job is the status check branch protection
+  requires; the `Fuzz` and `Package smoke` jobs run in the same workflow but are
+  not required checks.
 - `codeql.yml` — CodeQL on push, pull request and a weekly cron.
 - `codeql-backfill.yml` — manual; analyses a commit that predates CodeQL.
 - `scorecard.yml` — OpenSSF Scorecard; publishes the score and the alerts.
@@ -72,7 +90,9 @@ message).
 
 **Packaging.** `.difyignore` alone decides what ships. It must keep `dist/`,
 `docs/`, `tests/`, `scripts/`, `.bestpractices.json`, `pyproject.toml`,
-`*.difypkg`, `.env.example` and caches out. Anything left in
+`GOVERNANCE.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `CLAUDE.md`, `tmp/`,
+`htmlcov/`, `.coverage`, `*.difypkg`, `.env.example` and caches out. Anything
+left in
 the repository root that is not listed there lands in the release — a scratch
 file, or a stale `.difypkg` — while `dist/` itself is excluded, so build
 output never ships. Verify after every build:
@@ -91,6 +111,9 @@ unchanged — delete the file and check it out again to get the `eol=lf` form.
 **Version bumps.** `pyproject.toml`'s version is mirrored into `uv.lock`; bump
 one without the other and CI fails at `uv sync --locked`. `manifest.yaml`
 carries the version twice (`version` and `meta.version`) — both must change.
+`tests/test_docs_consistency.py` also checks that `docs/architecture.md` and
+`SECURITY.md` (supported-versions table) and the README package examples name
+the same version, so update them in the release commit.
 
 **Marketplace manifest fields.** `repo` (URL on github.com et al.) and `contact`
 (email) are mandatory in `manifest.yaml`; `meta.minimum_dify_version` is
@@ -112,15 +135,17 @@ locale. A new *processing* language — splitting, tokenizing, scoring — is
 independent of this and needs no locale support at all.
 
 **The badge self-attestation lives in `.bestpractices.json`.** The OpenSSF
-Best Practices entry (project 17040, `passing` level) is filled from that
-file: the badge app reads it from the repository root and pre-fills the edit
-form. It is the reviewable record of the answers behind the badge, so it has
-to stay in step with the repository — a justification that points at a file or
-a workflow that has since moved would make the attestation wrong.
-`tests/test_bestpractices_json.py` checks the file against a snapshot of the
-badge app's criteria rules and verifies that every repository path a
-justification cites still exists; refresh the snapshot in that test when the
-badge app changes its criteria.
+Best Practices entry (project 17040, `passing` level working toward Silver) is
+filled from that file: the badge app reads it from the repository root and
+pre-fills the edit form. It is the reviewable record of the answers behind the
+badge, so it has to stay in step with the repository — a justification that
+points at a file, heading anchor or a workflow that has since moved would make
+the attestation wrong. `tests/test_bestpractices_json.py` checks the file
+against a snapshot of the badge app's active Passing (67) and Silver (55)
+criteria and simulates the app's `enough?` rule for both levels (both must stay
+at 100%). A criterion's `N/A` status must be allowed in **every** level it
+appears in, or server-side validation rejects it. Refresh the snapshot in that
+test when the badge app changes its criteria.
 
 Two rules govern how the file is applied. The badge app's automation
 confidence for it is 3.5, below the override threshold of 4, so it can only

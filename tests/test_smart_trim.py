@@ -396,6 +396,73 @@ class TraditionalChineseTests(unittest.TestCase):
         self.assertFalse(variables["was_trimmed"])
 
 
+class SmartTrimInputValidationTests(unittest.TestCase):
+    """Untrusted parameters are normalized by allowlist and range checks."""
+
+    def _run_tool(self, parameters):
+        tool = FakeSmartTrimTool.__new__(FakeSmartTrimTool)
+        messages = list(tool._invoke(parameters))
+        variables = {
+            message[1]: message[2] for message in messages if message[0] == "var"
+        }
+        return messages[0][1], variables
+
+    def test_non_finite_mmr_lambda_falls_back_to_default(self):
+        text = "Alpha beta gamma. Delta epsilon zeta. Eta theta iota. Kappa lambda mu."
+        for raw in (float("nan"), float("inf"), float("-inf"), "nan", "inf", "-inf"):
+            with self.subTest(raw=raw):
+                with patch(
+                    "tools.smart_trim._extract_key_sentences",
+                    wraps=_extract_key_sentences,
+                ) as spy:
+                    self._run_tool(
+                        {
+                            "text": text,
+                            "max_chars": 40,
+                            "method": "mmr",
+                            "mmr_lambda": raw,
+                        }
+                    )
+                self.assertAlmostEqual(spy.call_args.kwargs["diversity"], 0.7)
+
+    def test_out_of_range_mmr_lambda_is_clamped(self):
+        text = "Alpha beta gamma. Delta epsilon zeta. Eta theta iota. Kappa lambda mu."
+        for raw, expected in ((-2.0, 0.0), (5.0, 1.0)):
+            with self.subTest(raw=raw):
+                with patch(
+                    "tools.smart_trim._extract_key_sentences",
+                    wraps=_extract_key_sentences,
+                ) as spy:
+                    self._run_tool(
+                        {
+                            "text": text,
+                            "max_chars": 40,
+                            "method": "mmr",
+                            "mmr_lambda": raw,
+                        }
+                    )
+                self.assertAlmostEqual(spy.call_args.kwargs["diversity"], expected)
+
+    def test_invalid_method_falls_back_to_mmr(self):
+        text = "Alpha beta gamma. Delta epsilon zeta. Eta theta iota. Kappa lambda mu."
+        with patch(
+            "tools.smart_trim._extract_key_sentences",
+            wraps=_extract_key_sentences,
+        ) as spy:
+            self._run_tool(
+                {"text": text, "max_chars": 40, "method": "random", "mmr_lambda": 0.5}
+            )
+        self.assertEqual(spy.call_args.kwargs["method"], "mmr")
+
+    def test_non_string_text_is_treated_as_empty_via_normal_path(self):
+        for raw in (123, ["a"], {"k": "v"}, True):
+            with self.subTest(raw=raw):
+                output, variables = self._run_tool({"text": raw, "max_chars": 10})
+                self.assertEqual(output, "")
+                self.assertEqual(variables["algorithm"], "passthrough")
+                self.assertFalse(variables["was_trimmed"])
+
+
 def _collect_i18n_blocks(node, trail, blocks):
     """Collect every {locale: text} block in a YAML document."""
     if isinstance(node, dict):
