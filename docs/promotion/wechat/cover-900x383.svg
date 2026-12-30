@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="383" viewBox="0 0 900 383" role="img">
+  <title>Text Fitter — 把长文本，裁到刚刚好</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0A0F1E"/>
+      <stop offset="60%" stop-color="#111C34"/>
+      <stop offset="100%" stop-color="#0B2235"/>
+    </linearGradient>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#172554"/>
+      <stop offset="100%" stop-color="#0B1220"/>
+    </linearGradient>
+    <pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse">
+      <path d="M 36 0 L 0 0 0 36" fill="none" stroke="#22D3EE" stroke-opacity="0.09" stroke-width="1"/>
+    </pattern>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="12" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect width="900" height="383" fill="url(#bg)"/>
+  <rect width="900" height="383" fill="url(#grid)"/>
+  <circle cx="820" cy="40" r="170" fill="#22D3EE" fill-opacity="0.07"/>
+  <circle cx="80" cy="360" r="140" fill="#1C64F2" fill-opacity="0.12"/>
+
+  <!-- left copy -->
+  <text x="64" y="104" fill="#22D3EE" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" letter-spacing="4">DIFY TOOL PLUGIN · v0.0.5</text>
+  <text x="62" y="176" fill="#FFFFFF" font-family="-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="54" font-weight="700" letter-spacing="1">TEXT FITTER</text>
+  <text x="64" y="232" fill="#67E8F9" font-family="-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="26" font-weight="600" letter-spacing="2">把长文本，裁到刚刚好</text>
+  <line x1="64" y1="264" x2="180" y2="264" stroke="#22D3EE" stroke-width="2"/>
+  <text x="64" y="298" fill="#94A3B8" font-family="-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" letter-spacing="1">本地运行 · 零 API Key · 零网络请求 · Python 标准库</text>
+
+  <!-- right icon tile -->
+  <rect x="650" y="116" width="150" height="150" rx="32" fill="url(#tile)" stroke="#22D3EE" stroke-opacity="0.35" stroke-width="1.5"/>
+  <rect x="606" y="78" width="238" height="226" rx="40" fill="none" stroke="#22D3EE" stroke-opacity="0.25" stroke-width="1.5" stroke-dasharray="4 8"/>
+  <!-- plugin icon mark, scaled from _assets/icon.svg -->
+  <g transform="translate(674 140) scale(3.18)" filter="url(#glow)">
+    <rect width="32" height="32" rx="6" fill="#1C64F2"/>
+    <path d="M8 10h10M8 16h10M8 22h6" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+    <path d="M21 8H24V24H21" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="725" y="312" text-anchor="middle" fill="#7DD3FC" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" letter-spacing="2">len ≤ max_chars</text>
+
+  <!-- footer mark -->
+  <text x="836" y="356" text-anchor="end" fill="#475569" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" letter-spacing="2">LOCAL FIRST · MIT</text>
+</svg>

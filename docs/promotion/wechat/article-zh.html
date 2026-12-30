@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>10 万字长文塞不进上下文？用 Text Fitter 裁到刚刚好</title>
+</head>
+<body style="margin:0; padding:0; background:#FFFFFF;">
+  <!-- 微信公众号正文：全部为内联样式；无 pre、无渐变、无固定宽度、无表格，适配微信结构检测 -->
+  <section style="max-width:677px; margin:0 auto; padding:20px 16px 32px; background-color:#FFFFFF; color:#0F172A; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif; font-size:15px; line-height:1.85; letter-spacing:0.2px; box-sizing:border-box; overflow-wrap:break-word; word-wrap:break-word;">
+
+    <!-- HERO -->
+    <section style="background-color:#0A0F1E; border-radius:16px; padding:28px 20px 22px; color:#FFFFFF; margin-bottom:22px;">
+      <p style="margin:0 0 18px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:11px; letter-spacing:2.4px; color:#22D3EE;">DIFY TOOL PLUGIN · v0.0.5</p>
+      <h1 style="margin:0 0 12px; font-size:27px; line-height:1.35; font-weight:700; color:#FFFFFF; letter-spacing:0.5px;">把长文本，<br><span style="color:#67E8F9;">裁到刚刚好</span></h1>
+      <p style="margin:0 0 20px; font-size:14px; line-height:1.8; color:#CBD5E1;">Context 一满，工作流就断。<br>在文本进入 LLM 之前，完成一次本地、可解释的裁剪。</p>
+      <p style="margin:0; font-size:12px; line-height:2; color:#7DD3FC;">
+        <span style="display:inline-block; margin:0 6px 6px 0; padding:3px 10px; border:1px solid #22D3EE; border-radius:999px; color:#67E8F9; letter-spacing:0.5px;">#Dify</span>
+        <span style="display:inline-block; margin:0 6px 6px 0; padding:3px 10px; border:1px solid #22D3EE; border-radius:999px; color:#67E8F9; letter-spacing:0.5px;">#本地运行</span>
+        <span style="display:inline-block; margin:0 6px 6px 0; padding:3px 10px; border:1px solid #22D3EE; border-radius:999px; color:#67E8F9; letter-spacing:0.5px;">#零依赖</span>
+        <span style="display:inline-block; margin:0 6px 6px 0; padding:3px 10px; border:1px solid #22D3EE; border-radius:999px; color:#67E8F9; letter-spacing:0.5px;">#抽取式裁剪</span>
+      </p>
+    </section>
+
+    <!-- 00 / PROBLEM -->
+    <section style="margin:0 0 26px;">
+      <p style="margin:0 0 6px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:11px; letter-spacing:2px; color:#0E7490;">00 / PROBLEM</p>
+      <h2 style="margin:0 0 12px; padding-left:12px; border-left:3px solid #22D3EE; font-size:20px; line-height:1.5; font-weight:700; color:#0F172A;">上下文，不够用</h2>
+      <p style="margin:0 0 12px; color:#334155;">本地部署或资源受限的 LLM，实际可用上下文往往小于官方规格：</p>
+      <p style="margin:0 0 8px; padding:12px 14px; background-color:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; color:#334155; font-size:14px;">
+        显存限制 &nbsp;·&nbsp; 并发需求 &nbsp;·&nbsp; <span style="font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; color:#0E7490; background-color:#E0F2FE; padding:2px 6px; border-radius:4px;">--max-model-len</span> 等服务参数
+      </p>
+      <p style="margin:0; color:#334155;">文档解析、网页抓取、长对话，一旦超限，下游 LLM 直接报错。</p>
+    </section>
+
+    <!-- 01 / SOLUTION -->
+    <section style="margin:0 0 26px;">
+      <p style="margin:0 0 6px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:11px; letter-spacing:2px; color:#0E7490;">01 / SOLUTION</p>
+      <h2 style="margin:0 0 12px; padding-left:12px; border-left:3px solid #22D3EE; font-size:20px; line-height:1.5; font-weight:700; color:#0F172A;">在进入 LLM 之前，先裁剪</h2>
+      <p style="margin:0 0 14px; color:#334155;"><strong style="color:#0F172A;">Text Fitter</strong> 是 Dify 工作流里的前置裁剪节点：<strong style="color:#0F172A;">Smart Trim</strong>。它只做两件事：</p>
+      <section style="margin:0 0 12px; padding:14px 16px; background-color:#F0FDF4; border:1px solid #BBF7D0; border-radius:12px;">
+        <p style="margin:0; font-size:14px; color:#166534;"><span style="font-family:ui-monospace,Menlo,Consolas,monospace; font-weight:700;">IF</span> &nbsp;len(text) ≤ max_chars</p>
+        <p style="margin:4px 0 0; font-size:14px; color:#166534;">→ 原文透传，一个字符都不改</p>
+      </section>
+      <section style="margin:0 0 14px; padding:14px 16px; background-color:#F0F9FF; border:1px solid #BAE6FD; border-radius:12px;">
+        <p style="margin:0; font-size:14px; color:#075985;"><span style="font-family:ui-monospace,Menlo,Consolas,monospace; font-weight:700;">IF</span> &nbsp;len(text) &gt; max_chars</p>
+        <p style="margin:4px 0 0; font-size:14px; color:#075985;">→ 抽取得分最高的句子，输出严格 ≤ max_chars</p>
+      </section>
+      <p style="margin:0; padding:12px 14px; background-color:#0B1220; border-radius:10px; color:#E2E8F0; font-size:13px; line-height:1.9;">全部处理在本地内存完成。<br><span style="color:#67E8F9;">不需要 API Key · 不发起网络请求 · 仅使用 Python 标准库</span></p>
+    </section>
+
+    <!-- 02 / HOW -->
+    <section style="margin:0 0 26px;">
+      <p style="margin:0 0 6px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:11px; letter-spacing:2px; color:#0E7490;">02 / HOW IT WORKS</p>
+      <h2 style="margin:0 0 12px; padding-left:12px; border-left:3px solid #22D3EE; font-size:20px; line-height:1.5; font-weight:700; color:#0F172A;">不只是“截断”</h2>
+
+      <section style="margin:0 0 14px; padding:16px 14px; background-color:#0B1220; border-radius:12px;">
+        <p style="margin:0; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; line-height:1.8; color:#E2E8F0; overflow-wrap:break-word; word-wrap:break-word;">
+          <span style="color:#67E8F9;">INPUT</span><br>
+          <span style="color:#22D3EE;">↓</span> SENTENCE SPLIT<br>
+          <span style="color:#94A3B8;">中 / 日 / 英标点 · 缩写保护</span><br>
+          <span style="color:#22D3EE;">↓</span> SCORE<br>
+          <span style="color:#94A3B8;">0.3 Position · 0.5 TF-IDF · 0.2 Length</span><br>
+          <span style="color:#22D3EE;">↓</span> SELECT<br>
+          <span style="color:#67E8F9;">MMR (λ = 0.7)</span> | Greedy<br>
+          <span style="color:#22D3EE;">↓</span> REORDER → OUTPUT<br>
+          <span style="color:#67E8F9;">len ≤ max_chars</span>
+        </p>
+      </section>
+
+      <section style="margin:0 0 10px; padding:14px 16px; background-color:#F8FAFC; border:1px solid #E2E8F0; border-radius:12px;">
+        <p style="margin:0 0 4px; font-size:14px; font-weight:700; color:#0F172A;">定位，而非改写</p>
+        <p style="margin:0; font-size:14px; color:#475569;">按偏移量切分句子，标点、空白、换行原样保留。</p>
+      </section>
+      <section style="margin:0 0 10px; padding:14px 16px; background-color:#F8FAFC; border:1px solid #E2E8F0; border-radius:12px;">
+        <p style="margin:0 0 4px; font-size:14px; font-weight:700; color:#0F172A;">相关性 × 多样性</p>
+        <p style="margin:0; font-size:14px; color:#475569;">MMR 默认 <span style="font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; color:#0E7490;">λ = 0.7</span>，减少重复表达；<span style="font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; color:#0E7490;">greedy</span> 模式适合超大文档。</p>
+      </section>
+      <section style="margin:0 0 14px; padding:14px 16px; background-color:#F8FAFC; border:1px solid #E2E8F0; border-radius:12px;">
+        <p style="margin:0 0 4px; font-size:14px; font-weight:700; color:#0F172A;">永远守住契约</p>
+        <p style="margin:0; font-size:14px; color:#475569;">即使没有完整句子能放下，也会在句子或词边界安全回退，输出不超过 <span style="font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; color:#0E7490;">max_chars</span>。</p>
+      </section>
+
+      <p style="margin:0 0 8px; font-size:13px; color:#64748B;">参数只有四个：</p>
+      <section style="margin:0; padding:14px 14px; background-color:#0B1220; border-radius:12px;">
+        <p style="margin:0; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; line-height:1.9; color:#E2E8F0; overflow-wrap:break-word; word-wrap:break-word;">
+          <span style="color:#67E8F9;">text</span> · 待处理文本<br>
+          <span style="color:#67E8F9;">max_chars</span> · 字符阈值，默认 30000<br>
+          <span style="color:#67E8F9;">method</span> · mmr（默认）| greedy<br>
+          <span style="color:#67E8F9;">mmr_lambda</span> · 相关性与多样性权重，默认 0.7
+        </p>
+      </section>
+    </section>
+
+    <!-- 03 / OBSERVABLE -->
+    <section style="margin:0 0 26px;">
+      <p style="margin:0 0 6px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:11px; letter-spacing:2px; color:#0E7490;">03 / OBSERVABLE</p>
+      <h2 style="margin:0 0 12px; padding-left:12px; border-left:3px solid #22D3EE; font-size:20px; line-height:1.5; font-weight:700; color:#0F172A;">每一步，都有输出</h2>
+      <p style="margin:0 0 12px; color:#334155;">裁剪后不只是返回一段文本，还给出完整处理元数据：</p>
+
+      <p style="margin:0 0 8px; padding:9px 12px; background-color:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; font-size:13px; line-height:1.6; color:#334155;"><span style="font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12px; color:#0E7490;">text</span><br><span style="font-size:12px; color:#64748B;">处理后的文本</span></p>
+      <p style="margin:0 0 8px; padding:9px 12px; background-color:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; font-size:13px; line-height:1.6; color:#334155;"><span style="font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12px; color:#0E7490; word-break:break-all;">original_char_count</span><br><span style="font-size:12px; color:#64748B;">原始字符数</span></p>
+      <p style="margin:0 0 8px; padding:9px 12px; background-color:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; font-size:13px; line-height:1.6; color:#334155;"><span style="font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12px; color:#0E7490; word-break:break-all;">processed_char_count</span><br><span style="font-size:12px; color:#64748B;">输出字符数</span></p>
+      <p style="margin:0 0 8px; padding:9px 12px; background-color:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; font-size:13px; line-height:1.6; color:#334155;"><span style="font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12px; color:#0E7490;">was_trimmed</span><br><span style="font-size:12px; color:#64748B;">是否发生裁剪</span></p>
+      <p style="margin:0 0 8px; padding:9px 12px; background-color:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; font-size:13px; line-height:1.6; color:#334155;"><span style="font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12px; color:#0E7490; word-break:break-all;">compression_ratio</span><br><span style="font-size:12px; color:#64748B;">压缩比，未裁剪时为 1.0</span></p>
+      <p style="margin:0 0 14px; padding:9px 12px; background-color:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; font-size:13px; line-height:1.6; color:#334155;"><span style="font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12px; color:#0E7490;">algorithm</span><br><span style="font-size:12px; color:#64748B;">实际使用的算法路径</span></p>
+
+      <p style="margin:0 0 8px; font-size:13px; color:#64748B;"><span style="font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12px; color:#0E7490;">algorithm</span> 会明确记录实际路径：</p>
+      <section style="margin:0; padding:14px 14px; background-color:#0B1220; border-radius:12px;">
+        <p style="margin:0; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; line-height:1.9; color:#E2E8F0; overflow-wrap:break-word; word-wrap:break-word;">
+          passthrough · greedy<br>
+          mmr · mmr_prefilter<br>
+          boundary_truncation<br>
+          error_truncation
+        </p>
+      </section>
+    </section>
+
+    <!-- 04 / QUALITY -->
+    <section style="margin:0 0 26px;">
+      <p style="margin:0 0 6px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:11px; letter-spacing:2px; color:#0E7490;">04 / QUALITY</p>
+      <h2 style="margin:0 0 12px; padding-left:12px; border-left:3px solid #22D3EE; font-size:20px; line-height:1.5; font-weight:700; color:#0F172A;">工程质感</h2>
+
+      <p style="margin:0 0 8px; padding:12px 14px; background-color:#F0F9FF; border:1px solid #BAE6FD; border-radius:10px; font-size:13px; line-height:1.7; color:#075985;"><strong style="font-family:ui-monospace,Menlo,Consolas,monospace; font-size:18px; color:#0369A1;">60</strong>&nbsp; 项单元测试</p>
+      <p style="margin:0 0 8px; padding:12px 14px; background-color:#F0F9FF; border:1px solid #BAE6FD; border-radius:10px; font-size:13px; line-height:1.7; color:#075985;"><strong style="font-family:ui-monospace,Menlo,Consolas,monospace; font-size:18px; color:#0369A1;">96%</strong>&nbsp; 语句覆盖率 · CI 门禁 ≥ 80%</p>
+      <p style="margin:0 0 8px; padding:12px 14px; background-color:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; font-size:13px; line-height:1.7; color:#334155;"><strong style="color:#0F172A;">Atheris 模糊测试</strong>&nbsp;·&nbsp;守住“输出永不超限”契约</p>
+      <p style="margin:0 0 14px; padding:12px 14px; background-color:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; font-size:13px; line-height:1.7; color:#334155;"><strong style="color:#0F172A;">OpenSSF Best Practices · Silver</strong>&nbsp; 徽章</p>
+
+      <section style="margin:0 0 14px; padding:14px 16px; background-color:#F8FAFC; border:1px solid #E2E8F0; border-left:3px solid #22D3EE; border-radius:0 12px 12px 0;">
+        <p style="margin:0 0 8px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:11px; letter-spacing:1.6px; color:#0E7490;">OPENSSF BEST PRACTICES · SILVER</p>
+        <p style="margin:0 0 8px; font-size:14px; color:#334155;">OpenSSF（Open Source Security Foundation）维护的开源项目实践基线，覆盖漏洞披露、许可证、测试、CI 与静态分析、发布流程、治理文档等维度。</p>
+        <p style="margin:0 0 8px; font-size:14px; color:#334155;">Silver 是高于 Passing 的等级；Text Fitter 的每一项结论都能在仓库中找到对应证据。</p>
+        <p style="margin:0; font-size:12px; line-height:1.7; color:#64748B;">它是基于证据的自评徽章，不是第三方安全审计；发布包的“无密钥签名 + 构建来源证明”由 Sigstore attestation 提供。</p>
+      </section>
+
+      <p style="margin:0 0 8px; color:#334155; font-size:14px;">还有：</p>
+      <p style="margin:0 0 6px; color:#334155; font-size:14px;">▸ CodeQL 静态分析 + 依赖审计</p>
+      <p style="margin:0 0 6px; color:#334155; font-size:14px;">▸ 每个 Release 包均由 Sigstore 无密钥签名与构建来源证明</p>
+      <p style="margin:0 0 6px; color:#334155; font-size:14px;">▸ MMR 位掩码优化：2000 句中文文档从 13–28 秒降至约 1–2 秒</p>
+      <p style="margin:0; color:#334155; font-size:14px;">▸ MIT License · 要求 Dify 1.14.0+</p>
+    </section>
+
+    <!-- 05 / START -->
+    <section style="margin:0 0 26px;">
+      <p style="margin:0 0 6px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:11px; letter-spacing:2px; color:#0E7490;">05 / QUICK START</p>
+      <h2 style="margin:0 0 12px; padding-left:12px; border-left:3px solid #22D3EE; font-size:20px; line-height:1.5; font-weight:700; color:#0F172A;">三步，接入工作流</h2>
+      <section style="margin:0 0 10px; padding:12px 14px; background-color:#F8FAFC; border-left:3px solid #22D3EE; border-radius:0 10px 10px 0;">
+        <p style="margin:0; font-size:14px; color:#334155;"><span style="font-family:ui-monospace,Menlo,Consolas,monospace; color:#0E7490; font-weight:700;">01</span>&nbsp; 打开 Dify → 插件 → 市场，搜索 <strong style="color:#0F172A;">Text Fitter</strong> 安装；也可以从 GitHub Releases 下载 <span style="font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; color:#0E7490;">.difypkg</span> 手动上传。</p>
+      </section>
+      <section style="margin:0 0 10px; padding:12px 14px; background-color:#F8FAFC; border-left:3px solid #22D3EE; border-radius:0 10px 10px 0;">
+        <p style="margin:0; font-size:14px; color:#334155;"><span style="font-family:ui-monospace,Menlo,Consolas,monospace; color:#0E7490; font-weight:700;">02</span>&nbsp; 在 Workflow / Chatflow 中添加 <strong style="color:#0F172A;">Smart Trim</strong> 节点，把上游长文本接入 <span style="font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; color:#0E7490;">text</span>。</p>
+      </section>
+      <section style="margin:0 0 14px; padding:12px 14px; background-color:#F8FAFC; border-left:3px solid #22D3EE; border-radius:0 10px 10px 0;">
+        <p style="margin:0; font-size:14px; color:#334155;"><span style="font-family:ui-monospace,Menlo,Consolas,monospace; color:#0E7490; font-weight:700;">03</span>&nbsp; 设置 <span style="font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; color:#0E7490;">max_chars</span>（默认 <span style="font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; color:#0E7490;">30000</span>），把节点的 <span style="font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; color:#0E7490;">text</span> 输出接到下游 LLM。</p>
+      </section>
+      <p style="margin:0; padding:12px 14px; background-color:#FFFBEB; border:1px solid #FDE68A; border-radius:10px; font-size:13px; color:#92400E;">字符不是 token。请按你的模型分词器换算，并预留约 20% 上下文给提示词和输出。</p>
+    </section>
+
+    <!-- 06 / SCOPE -->
+    <section style="margin:0 0 26px;">
+      <p style="margin:0 0 6px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:11px; letter-spacing:2px; color:#0E7490;">06 / SCOPE</p>
+      <h2 style="margin:0 0 12px; padding-left:12px; border-left:3px solid #22D3EE; font-size:20px; line-height:1.5; font-weight:700; color:#0F172A;">边界，也要说清楚</h2>
+      <p style="margin:0 0 12px; color:#334155;">它不是 LLM 摘要器的替代品。Text Fitter 只做抽取，不合并、不改写。</p>
+      <p style="margin:0 0 8px; padding:12px 14px; background-color:#F0FDF4; border:1px solid #BBF7D0; border-radius:10px; font-size:14px; color:#166534;"><strong>适合</strong> &nbsp;报告、论文、合同、对话记录；中度压缩。</p>
+      <p style="margin:0; padding:12px 14px; background-color:#FFF7ED; border:1px solid #FED7AA; border-radius:10px; font-size:14px; color:#9A3412;"><strong>不适合</strong> &nbsp;小说与创意文本；极限压缩；需要综合改写的场景。</p>
+    </section>
+
+    <!-- CTA -->
+    <section style="margin:0 0 18px; padding:22px 20px; background-color:#0A0F1E; border-radius:16px; color:#FFFFFF;">
+      <p style="margin:0 0 10px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:11px; letter-spacing:2px; color:#22D3EE;">GET STARTED</p>
+      <p style="margin:0 0 14px; font-size:18px; line-height:1.6; font-weight:700; color:#FFFFFF;">把上下文防线，装进你的下一个工作流。</p>
+      <p style="margin:0 0 6px; font-size:13px; color:#CBD5E1;">GitHub</p>
+      <p style="margin:0 0 12px; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12px; line-height:1.7; color:#67E8F9; word-break:break-all;">github.com/AlexMultiAgent/dify-plugin-text-fitter</p>
+      <p style="margin:0 0 6px; font-size:13px; color:#CBD5E1;">安装</p>
+      <p style="margin:0 0 14px; font-size:13px; color:#E2E8F0;">Dify Marketplace 搜索 <strong style="color:#67E8F9;">Text Fitter</strong></p>
+      <section style="margin:0; padding:12px 12px; background-color:#0B1220; border:1px solid #1E3A5F; border-radius:10px;">
+        <p style="margin:0; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:11px; line-height:1.8; color:#CBD5E1; word-break:break-all;">gh attestation verify \ <br>text_fitter-0.0.5.difypkg \<br>--repo AlexMultiAgent/dify-plugin-text-fitter</p>
+      </section>
+    </section>
+
+    <p style="margin:0; text-align:center; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:11px; letter-spacing:1.6px; color:#94A3B8;">TEXT FITTER 0.0.5 · LOCAL FIRST · MIT</p>
+
+  </section>
+</body>
+</html>
