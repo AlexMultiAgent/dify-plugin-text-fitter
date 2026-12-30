@@ -19,6 +19,7 @@ MARKDOWN_FILES = [
     "GOVERNANCE.md",
     "CODE_OF_CONDUCT.md",
     "CLAUDE.md",
+    "docs/README.md",
     "docs/architecture.md",
     "docs/assurance-case.md",
     "docs/roadmap.md",

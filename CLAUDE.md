@@ -61,6 +61,7 @@ scripts/smoke_package.py   # loads a built .difypkg through the Dify plugin CLI
 .bestpractices.json        # OpenSSF Best Practices self-attestation
 GOVERNANCE.md              # governance, roles, DCO, coding standards, continuity
 CODE_OF_CONDUCT.md         # Contributor Covenant 2.1
+docs/README.md             # index of the docs tree (keep it in step with docs/)
 docs/architecture.md       # component map + algorithm flow (Mermaid)
 docs/roadmap.md            # 12-month intentions and non-goals
 docs/assurance-case.md     # threat model, trust boundaries, weakness mapping
