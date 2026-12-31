@@ -13,6 +13,7 @@ GOVERNANCE.md
 __pycache__/
 .venv/
 .remember/
+.claude/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
