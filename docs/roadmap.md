@@ -12,7 +12,7 @@ feedback and to changes in the Dify plugin platform.
    selected sentences are returned as verbatim source spans, and that a single
    JSON message plus the six documented output variables are emitted. Bug fixes
    continue to ship in the `0.0.x` series with regression tests.
-2. **Maintain and improve segmentation for Chinese, Japanese and English.**
+2. **Maintain and improve segmentation for Chinese, Japanese, Korean and English.**
    Refine handling of punctuation, quotes, abbreviations and mixed-script
    input where concrete cases are reported, without rewriting caller text.
 3. **Sustain performance bounds for large inputs.** Keep MMR bounded through

@@ -19,7 +19,7 @@ description:
     limit. If it does, intelligently extracts the most important sentences
     using extractive summarization with MMR diversity penalty to reduce
     redundancy. Handles abbreviations (Mr., Dr. etc.) and CJK/English
-    punctuation correctly. Supports Chinese, Japanese, and English text.
+    punctuation correctly. Supports Chinese, Japanese, Korean, and English text.
     Outputs the processed text plus metadata: original_char_count,
     processed_char_count, compression_ratio, was_trimmed, and algorithm.
 extra:

@@ -1,10 +1,10 @@
 # Text Fitter
 
-[![OpenSSF Best Practices (Silver)](https://www.bestpractices.dev/assets/silver-dc25bb1d19e9e43fa2710eeaeb188ca9ccc78aae8c263a7fbe99f25f7b064f0f.svg)](https://www.bestpractices.dev/projects/17040)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17040/badge)](https://www.bestpractices.dev/projects/17040)
 
 A Dify tool plugin that ensures text fits within LLM context window limits
 via intelligent extractive summarization. Supports Chinese (Simplified &
-Traditional), Japanese, and English text.
+Traditional), Japanese, Korean, and English text.
 
 > **Source**: [github.com/AlexMultiAgent/dify-plugin-text-fitter](https://github.com/AlexMultiAgent/dify-plugin-text-fitter)
 >
@@ -187,8 +187,10 @@ back to English in the Dify interface, and Portuguese falls back to English
 because no `pt_BR` translation is shipped. The `zh_Hant` strings stay in the
 plugin files and take effect if Dify adds the locale.
 
-Text processing handles Chinese, Japanese, and English, with CJK-aware
-sentence splitting and abbreviation protection.
+Text processing handles Chinese, Japanese, Korean, and English, with
+CJK- and Hangul-aware sentence splitting and abbreviation protection. Korean
+text needs no separate interface locale: the manifest locale set has no Korean
+key, and processing is independent of interface translation.
 
 ## Effectiveness & Boundaries
 
@@ -226,15 +228,16 @@ performance guarantees.
 
 ### Sentence Segmentation
 
-Regex-based sentence splitting aware of CJK, Japanese, and English
+Regex-based sentence splitting aware of CJK, Japanese, Korean, and English
 punctuation conventions, quoted sentence endings, initialisms (`U.S.`),
 personal initials (`John F. Kennedy`), and common abbreviations.
 
-| Language | Sentence-ending markers                        |
-| -------- | ---------------------------------------------- |
-| Chinese  | `。！？`                                       |
-| Japanese | `。！？」』`                                   |
-| English  | `. ! ?` followed by uppercase or CJK character |
+| Language | Sentence-ending markers                                 |
+| -------- | ------------------------------------------------------- |
+| Chinese  | `。！？`                                                |
+| Japanese | `。！？」』`                                            |
+| Korean   | `. ! ?` followed by Hangul (after whitespace)           |
+| English  | `. ! ?` followed by uppercase, CJK, or Hangul character |
 
 ### Sentence Scoring
 
@@ -292,11 +295,11 @@ ellipsis.
 
 ### Complexity
 
-| Metric          | Value                                                                            |
-| --------------- | -------------------------------------------------------------------------------- |
+| Metric          | Value                                                                                                                  |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | Worst-case time | O(k × n) overlap queries for MMR (n ≤ 5000 candidates, each query a token-bitmask intersection), O(n log n) for Greedy |
-| Space           | O(n)                                                                             |
-| Dependencies    | None (Python stdlib only)                                                        |
+| Space           | O(n)                                                                                                                   |
+| Dependencies    | None (Python stdlib only)                                                                                              |
 
 ## Privacy
 

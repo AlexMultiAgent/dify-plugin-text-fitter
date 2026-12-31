@@ -8,7 +8,7 @@ Dify tool plugin that trims text to fit an LLM context window. One tool
 | Command | Purpose |
 |---|---|
 | `uv sync --locked --group dev` | Install locked deps (CI uses `--locked --group dev`) |
-| `uv run python -m unittest discover -s tests -v` | 60 unit tests |
+| `uv run python -m unittest discover -s tests -v` | 70 unit tests |
 | `uv run coverage run -m unittest discover -s tests && uv run coverage report` | Unit tests + 80% statement-coverage gate on `tools/` and `provider/` (used by CI) |
 | `uv run ruff check main.py provider tools tests scripts` | Lint (strict rule set from `pyproject.toml`) |
 | `uv run ruff format --check main.py provider tools tests scripts` | Format check (CI gate) |
