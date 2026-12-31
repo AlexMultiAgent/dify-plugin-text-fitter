@@ -198,7 +198,7 @@ _ABBREVIATIONS = (
 
 
 def _is_cjk_char(c: str) -> bool:
-    """Return True if *c* is a CJK ideograph or Japanese kana character."""
+    """Return True if *c* is a CJK ideograph, kana, or Hangul character."""
     cp = ord(c)
     return (
         0x4E00 <= cp <= 0x9FFF
@@ -208,13 +208,28 @@ def _is_cjk_char(c: str) -> bool:
         or 0x3040 <= cp <= 0x309F
         or 0x30A0 <= cp <= 0x30FF
         or 0xFF65 <= cp <= 0xFF9F
+        or 0xAC00 <= cp <= 0xD7A3
+        or 0x1100 <= cp <= 0x11FF
+        or 0x3130 <= cp <= 0x318F
+        or 0xA960 <= cp <= 0xA97F
+        or 0xD7B0 <= cp <= 0xD7FF
+        or 0xFFA0 <= cp <= 0xFFDC
     )
+
+
+# Characters that can start a sentence after `. ! ?` + whitespace: ASCII
+# letters/digits, CJK ideographs, Japanese kana and Hangul.
+_SENTENCE_START_CLASS = (
+    r"A-Z0-9\u4E00-\u9FFF\u3040-\u309F\u30A0-\u30FF"
+    r"\uAC00-\uD7A3\u1100-\u11FF\u3130-\u318F"
+    r"\uA960-\uA97F\uD7B0-\uD7FF\uFFA0-\uFFDC"
+)
 
 
 # Pre-compiled abbreviation protection regexes — compiled once at import time
 # rather than on every _split_sentences call.
 _ABBREV_PATTERN = re.compile(
-    r"\b(" + "|".join(_ABBREVIATIONS) + r")\.\s+(?=[A-Z0-9一-鿿぀-ゟ゠-ヿ])",
+    r"\b(" + "|".join(_ABBREVIATIONS) + rf")\.\s+(?=[{_SENTENCE_START_CLASS}])",
     re.IGNORECASE,
 )
 
@@ -226,7 +241,8 @@ _CJK_SENTENCE_END_PATTERN = re.compile(
     rf"[。！？…]+[{re.escape(_CLOSING_PUNCTUATION)}]*\s*"
 )
 _ENGLISH_SENTENCE_END_PATTERN = re.compile(
-    rf"[.!?]+[{re.escape(_CLOSING_PUNCTUATION)}]*(?:\s+)(?=[A-Z0-9一-鿿぀-ゟ゠-ヿ])"
+    rf"[.!?]+[{re.escape(_CLOSING_PUNCTUATION)}]*(?:\s+)"
+    rf"(?=[{_SENTENCE_START_CLASS}])"
 )
 _NEWLINE_BOUNDARY_PATTERN = re.compile(r"\r?\n+")
 
@@ -239,10 +255,11 @@ def _extract_key_sentences(
 ) -> tuple[str, str]:
     """Extract the most important sentences from text to fit within max_chars.
 
-    Supports Chinese, Japanese, and English text.
+    Supports Chinese, Japanese, Korean, and English text.
 
     Algorithm overview (see README for full details):
-    1. Segment text into sentences (CJK + Japanese + English punctuation aware)
+    1. Segment text into sentences (CJK + Japanese + Korean + English
+       punctuation aware)
     2. Score each sentence by position, keyword density, and length
     3. Select top-scoring sentences (greedy or MMR diversity-aware)
     4. Reorder selected sentences by original position for coherence
@@ -564,7 +581,7 @@ def _boundary_aware_truncate(text: str, max_chars: int) -> str:
 
 
 def _split_sentences(text: str) -> list[str]:
-    """Split text into sentences supporting CJK, Japanese, and English punctuation.
+    """Split text into sentences supporting CJK, Japanese, Korean, and English.
 
     Handles edge cases: decimal numbers (3.14), abbreviations (Mr.),
     ellipsis (... / ……), and CJK punctuation variants.
@@ -650,10 +667,10 @@ def _build_df_counter(sentence_tokens: list[list[str]]) -> Counter:
 
 
 def _tokenize(text: str) -> list[str]:
-    """Tokenize mixed CJK/Japanese/English text.
+    """Tokenize mixed CJK/Japanese/Korean/English text.
 
-    CJK ideographs and Japanese kana are treated as individual tokens.
-    English words are extracted via word-boundary regex.
+    CJK ideographs, Japanese kana, and Hangul characters are treated as
+    individual tokens. English words are extracted via word-boundary regex.
     Punctuation and whitespace are excluded.
     """
     tokens: list[str] = []

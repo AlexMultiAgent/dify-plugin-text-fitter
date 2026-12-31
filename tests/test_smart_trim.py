@@ -14,6 +14,7 @@ from tools.smart_trim import (
     _mmr_select,
     _normalise_max_chars,
     _split_sentences,
+    _tokenize,
 )
 
 
@@ -110,6 +111,7 @@ class SmartTrimSentenceBoundaryTests(unittest.TestCase):
             "First sentence. Second sentence. Third sentence.",
             "Heading\n\nA paragraph. Another paragraph.",
             "「最初の文です。」次の文です。",
+            "첫 번째 문장입니다. 두 번째 문장입니다. 세 번째 문장입니다.",
             "A" * 100,
         ]
 
@@ -385,6 +387,113 @@ class TraditionalChineseTests(unittest.TestCase):
     def test_traditional_chinese_passthrough_is_unchanged(self):
         tool = FakeSmartTrimTool.__new__(FakeSmartTrimTool)
         text = "繁體中文測試。"
+
+        messages = list(tool._invoke({"text": text, "max_chars": 100}))
+
+        self.assertEqual(messages[0], ("text", text))
+        variables = {
+            message[1]: message[2] for message in messages if message[0] == "var"
+        }
+        self.assertEqual(variables["algorithm"], "passthrough")
+        self.assertFalse(variables["was_trimmed"])
+
+
+class KoreanTests(unittest.TestCase):
+    """Korean uses ASCII sentence punctuation and space-delimited eojeol."""
+
+    TEXT = (
+        "인공지능은 현대 사회에서 빠르게 발전하고 있다. "
+        "자연어 처리는 컴퓨터가 인간의 언어를 이해하도록 돕는 기술이다. "
+        "특히 대형 언어 모델은 번역, 요약, 질의응답에서 뛰어난 성능을 보여준다. "
+        "그러나 긴 문서를 처리할 때는 컨텍스트 창의 한계가 문제가 된다. "
+        "따라서 중요한 문장만 추출하여 입력을 줄이는 방법이 필요하다."
+    )
+
+    def test_korean_sentences_split_on_period_space(self):
+        sentences = _split_sentences(
+            "인공지능은 빠르게 발전한다. 자연어 처리는 중요하다. 마지막 문장이다."
+        )
+
+        self.assertEqual(
+            sentences,
+            [
+                "인공지능은 빠르게 발전한다. ",
+                "자연어 처리는 중요하다. ",
+                "마지막 문장이다.",
+            ],
+        )
+
+    def test_korean_question_and_exclamation_split_on_punctuation(self):
+        sentences = _split_sentences("정말입니까? 네, 그렇습니다! 좋아요.")
+
+        self.assertEqual(
+            sentences,
+            ["정말입니까? ", "네, 그렇습니다! ", "좋아요."],
+        )
+
+    def test_korean_quoted_sentence_keeps_following_attribution(self):
+        sentences = _split_sentences('그는 "안녕하세요."라고 말했다. 그리고 떠났다.')
+
+        self.assertEqual(
+            sentences,
+            ['그는 "안녕하세요."라고 말했다. ', "그리고 떠났다."],
+        )
+
+    def test_korean_abbreviation_before_hangul_is_not_a_boundary(self):
+        sentences = _split_sentences("Dr. 김 박사가 왔다.")
+
+        self.assertEqual(sentences, ["Dr. 김 박사가 왔다."])
+
+    def test_korean_tokenization_uses_syllables(self):
+        self.assertEqual(_tokenize("한국어 NLP"), ["한", "국", "어", "nlp"])
+
+    def test_decomposed_hangul_jamo_is_tokenized(self):
+        self.assertEqual(
+            _tokenize("\u1112\u1161\u11ab"),
+            ["\u1112", "\u1161", "\u11ab"],
+        )
+
+    def test_mixed_korean_and_english_sentences_split(self):
+        text = (
+            "한국어 문장입니다. This is an English sentence. "
+            "또 다른 한국어 문장입니다. Another one here."
+        )
+
+        self.assertEqual(
+            _split_sentences(text),
+            [
+                "한국어 문장입니다. ",
+                "This is an English sentence. ",
+                "또 다른 한국어 문장입니다. ",
+                "Another one here.",
+            ],
+        )
+
+    def test_korean_trimming_keeps_original_sentences(self):
+        result, algorithm = _extract_key_sentences(
+            self.TEXT, max_chars=70, method="greedy"
+        )
+
+        self.assertEqual(algorithm, "greedy")
+        self.assertLessEqual(len(result), 70)
+        self.assertTrue(result)
+        for sentence in _split_sentences(result):
+            self.assertIn(sentence, self.TEXT)
+
+    def test_korean_mmr_selection_stays_within_budget(self):
+        result, algorithm = _extract_key_sentences(
+            self.TEXT, max_chars=70, method="mmr"
+        )
+
+        self.assertEqual(algorithm, "mmr")
+        self.assertLessEqual(len(result), 70)
+        self.assertTrue(result)
+        for sentence in _split_sentences(result):
+            self.assertIn(sentence, self.TEXT)
+
+    def test_korean_passthrough_is_unchanged(self):
+        tool = FakeSmartTrimTool.__new__(FakeSmartTrimTool)
+        text = "한국어 테스트입니다."
 
         messages = list(tool._invoke({"text": text, "max_chars": 100}))
 
