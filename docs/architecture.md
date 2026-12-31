@@ -98,8 +98,8 @@ score = 0.3 * position + 0.5 * keyword_density + 0.2 * length
 ```
 
 - Position favors the introduction and conclusion.
-- Keyword density uses normalized TF-IDF over CJK characters, Hangul
-  characters and English alphanumeric words.
+- Keyword density uses normalized TF-IDF over CJK and Hangul characters and
+  English alphanumeric words.
 - Length penalizes very short filler and excessively long spans.
 
 Tokenization is performed once per invocation. The same token lists are reused

@@ -135,11 +135,12 @@ against it. It does not measure tokens.
 
 As a rough guide, using the Qwen3 BBPE tokenizer (~151K vocab; Qwen3 Technical Report, 2025):
 
-| Language | Tokens per char             | Chars fitting in 20K tokens |
-| -------- | --------------------------- | --------------------------- |
-| English  | ~0.25 (1 token ≈ 4 chars)   | ~80,000                     |
-| Chinese  | ~0.6 (1 token ≈ 1.7 chars)  | ~33,000                     |
-| Japanese | ~0.8 (1 token ≈ 1.3 chars)  | ~25,000                     |
+| Language | Tokens per char            | Chars fitting in 20K tokens |
+| -------- | -------------------------- | --------------------------- |
+| English  | ~0.25 (1 token ≈ 4 chars)  | ~80,000                     |
+| Chinese  | ~0.6 (1 token ≈ 1.7 chars) | ~33,000                     |
+| Japanese | ~0.8 (1 token ≈ 1.3 chars) | ~25,000                     |
+| Korean   | ~0.8 (1 token ≈ 1.3 chars) | ~25,000                     |
 
 > Token-to-character ratios vary across tokenizers (source: TokLens, ACL 2026 SRW).
 > Always verify with your specific model when precise budgeting is critical.
@@ -188,9 +189,9 @@ because no `pt_BR` translation is shipped. The `zh_Hant` strings stay in the
 plugin files and take effect if Dify adds the locale.
 
 Text processing handles Chinese, Japanese, Korean, and English, with
-CJK- and Hangul-aware sentence splitting and abbreviation protection. Korean
-text needs no separate interface locale: the manifest locale set has no Korean
-key, and processing is independent of interface translation.
+CJK- and Hangul-aware sentence splitting and abbreviation protection.
+Korean processing needs no interface locale: interface translation and text
+processing are independent, and the manifest locale set is unchanged.
 
 ## Effectiveness & Boundaries
 
@@ -232,12 +233,12 @@ Regex-based sentence splitting aware of CJK, Japanese, Korean, and English
 punctuation conventions, quoted sentence endings, initialisms (`U.S.`),
 personal initials (`John F. Kennedy`), and common abbreviations.
 
-| Language | Sentence-ending markers                                 |
-| -------- | ------------------------------------------------------- |
-| Chinese  | `。！？`                                                |
-| Japanese | `。！？」』`                                            |
-| Korean   | `. ! ?` followed by Hangul (after whitespace)           |
-| English  | `. ! ?` followed by uppercase, CJK, or Hangul character |
+| Language | Sentence-ending markers                                                       |
+| -------- | ----------------------------------------------------------------------------- |
+| Chinese  | `。！？`                                                                      |
+| Japanese | `。！？」』`                                                                  |
+| Korean   | `. ! ?` followed by whitespace and Hangul                                     |
+| English  | `. ! ?` followed by whitespace and an uppercase letter, digit, CJK, or Hangul |
 
 ### Sentence Scoring
 
