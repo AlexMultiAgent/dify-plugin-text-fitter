@@ -74,9 +74,10 @@ The splitter recognizes:
 
 - CJK sentence endings such as `。！？`, with trailing ellipses and closing
   quote/bracket characters.
-- English `. ! ?` sentence endings when followed by whitespace and an
-  uppercase letter, digit, or CJK character.
-- English closing quotes and brackets after sentence-ending punctuation.
+- `. ! ?` sentence endings when followed by whitespace and an uppercase
+  letter, digit, CJK ideograph, kana, or Hangul syllable (English, Korean and
+  mixed-script text).
+- Closing quotes and brackets after sentence-ending punctuation.
 - Physical line boundaries, including CRLF input.
 - Common abbreviations such as `Dr.` and `Fig.`.
 - Initialisms such as `U.S.` and `Ph.D.`.
@@ -97,8 +98,8 @@ score = 0.3 * position + 0.5 * keyword_density + 0.2 * length
 ```
 
 - Position favors the introduction and conclusion.
-- Keyword density uses normalized TF-IDF over CJK characters and English
-  alphanumeric words.
+- Keyword density uses normalized TF-IDF over CJK characters, Hangul
+  characters and English alphanumeric words.
 - Length penalizes very short filler and excessively long spans.
 
 Tokenization is performed once per invocation. The same token lists are reused
